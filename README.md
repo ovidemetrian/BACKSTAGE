@@ -5,12 +5,14 @@ The stage behind the show. BACKSTAGE generates moving backgrounds for video edit
 **Live:** https://ovidemetrian.github.io/BACKSTAGE/ (installable as an app from the home screen)
 
 ## Looks
-Lava (your warm into your cool) · Tricolor (red, yellow, blue) · Aurora · **Black · Screen** · Green plate · Blue plate · Transparent
+Lava (your warm into your cool) · Tricolor (red, yellow, blue) · **Horizon** · Aurora · **Black · Screen** · Green plate · Blue plate · Transparent
 
 **Black · Screen** is pure black with the light layers on top. Set the clip to Screen or Add in your editor: the black disappears and only the light stays.
 
+**Horizon** is the Tron stage: a fine grid fading into the haze, with the horizon line in its own colour, always glowing like a sunrise (Sunset, Sunrise, Rose, Ice, Neon or any colour).
+
 ## Layers
-Rays · Grid · Sparkles, behind you or in front of you, with Glow and Density controls.
+Rays · Grid · Horizon · Sparkles, behind you or in front of you, with Glow and Density controls.
 
 ## Colours
 Pick your own warm, cool, grid, ray and plate colours.

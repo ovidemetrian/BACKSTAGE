@@ -76,7 +76,8 @@ html,body{height:100%;background:#03040a;color:var(--ink);font-family:Oswald,"Ar
 .row .label{margin:0}
 .row output{font-size:calc(var(--stage)*.022);color:var(--dim);text-align:right}
 input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
-.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--stage)*.012)}
+.chips.c5{grid-template-columns:repeat(5,1fr)}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--stage)*.012)}
 .swatch{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:calc(var(--stage)*.022);color:var(--dim);letter-spacing:.06em}
 .swatch input{width:100%;height:calc(var(--stage)*.07);border:1px solid rgba(255,255,255,.25);border-radius:calc(var(--stage)*.014);background:none;padding:0;cursor:pointer}
 .swatch input::-webkit-color-swatch-wrapper{padding:3px}.swatch input::-webkit-color-swatch{border:none;border-radius:6px}
@@ -101,9 +102,10 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
       <h2>BACKSTAGE</h2>
       <p>A background generator for video editing. It makes the stage behind the show: moving colour fields, light rays, a horizon grid and sparkles, plus clean plates and transparent layers to stack in any editor. Load your own green-screen clip and it puts you on the stage.</p>
       <ul>
-        <li><b>Looks:</b> Lava, Tricolor, Aurora, Black · Screen, Green plate, Blue plate, Transparent.</li>
+        <li><b>Looks:</b> Lava, Tricolor, Horizon, Aurora, Black · Screen, Green plate, Blue plate, Transparent.</li>
         <li><b>Black · Screen:</b> pure black with the light layers on top. Set the clip to Screen or Add in your editor: the black disappears and only the light stays.</li>
-        <li><b>Layers:</b> rays, grid and sparkles, behind you or in front of you, with Glow and Density.</li>
+        <li><b>Horizon:</b> the Tron stage. A fine grid fades into the haze, and the horizon line has its own colour, always glowing like a sunrise. Pick Sunset, Sunrise, Rose, Ice, Neon or any colour.</li>
+        <li><b>Layers:</b> rays, grid, horizon and sparkles, behind you or in front of you, with Glow and Density.</li>
         <li><b>Colours:</b> pick your own warm, cool, grid, ray and plate colours.</li>
         <li><b>Footage:</b> load a video or photo, key out green, blue or black, then drag yourself into place on the preview and set the size.</li>
         <li><b>Seamless loops:</b> every frame is rendered and encoded one by one, so the last frame meets the first with nothing dropped.</li>
@@ -111,7 +113,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v3</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v4</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -123,17 +125,17 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 <script>
 'use strict';
 const TAU=Math.PI*2;
-const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#46c8eb',rays:'#ffecc8',plate:'#00b140'};
-const S={bg:'lava',rays:true,grid:false,spark:true,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
+const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#46c8eb',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
+const S={bg:'lava',rays:true,grid:false,horizon:false,spark:true,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
-const KEEP=['bg','rays','grid','spark','front','glow','density','loop','fps','size','col'];
+const KEEP=['bg','rays','grid','horizon','spark','front','glow','density','loop','fps','size','col'];
 try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black'}catch(e){}
 function remember(){try{const m={};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
 const F={el:null,kind:null,name:'',key:'green',strength:.5,soft:.35,scale:.8,x:.5,y:.55};
 
 const LOOKS=[['lava','Lava',()=>`linear-gradient(90deg,${S.col.warm},${S.col.cool})`],['tri','Tricolor',()=>'linear-gradient(90deg,#ce1126,#fcd116,#002b7f)'],
-  ['aurora','Aurora',()=>'linear-gradient(90deg,#28dcbe,#8c50e6)'],['black','Black · Screen',()=>'#000'],
+  ['horizon','Horizon',()=>`linear-gradient(180deg,#000 45%,${S.col.horizon} 50%,#000 55%)`],['aurora','Aurora',()=>'linear-gradient(90deg,#28dcbe,#8c50e6)'],['black','Black · Screen',()=>'#000'],
   ['green','Green plate',()=>S.col.plate],['blue','Blue plate',()=>'#0047bb'],['alpha','Transparent',()=>'repeating-conic-gradient(#888 0 25%,#ddd 0 50%) 0 0/8px 8px']];
 const SIZES=[['1080x1080','Square'],['1920x1080','HD'],['1080x1920','Vertical'],['3840x2160','4K'],['2160x3840','4K vert']];
 const PAGES=['LOOK','LAYERS','COLOURS','FOOTAGE','SIZE','SHIP'];
@@ -166,6 +168,8 @@ function drawBase(c,w,h,ph,o){
   if(bg==='green'){c.fillStyle=o.col.plate;c.fillRect(0,0,w,h);return}
   if(bg==='blue'){c.fillStyle='#0047bb';c.fillRect(0,0,w,h);return}
   if(bg==='black'){c.fillStyle='#000';c.fillRect(0,0,w,h);return}
+  if(bg==='horizon'){const[R1,G1,B1]=hex(o.col.grid),g=c.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,'#000');g.addColorStop(.5,`rgb(${R1*.08|0},${G1*.08|0},${B1*.08|0})`);g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,w,h);return}
   if(bg==='lava'){
     const W=hex(o.col.warm),C=hex(o.col.cool),M=shade(mix(W,C,.5),.65);
     const g=c.createLinearGradient(0,0,w,0);
@@ -192,19 +196,47 @@ function drawRays(c,w,h,ph,o){
   for(let i=0;i<n;i++){const t=rot+i*TAU/n;c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,t,t+TAU/n*.42);c.closePath();c.fill()}
   c.restore();
 }
+const gc=document.createElement('canvas'),gx=gc.getContext('2d');
 function drawGrid(c,w,h,ph,o){
-  const hz=h/2,vp=w/2,lw=Math.max(1,h/540),[R1,G1,B1]=hex(o.col.grid),k=Math.min(1.6,o.glow);
-  c.save();c.globalCompositeOperation='lighter';c.lineWidth=lw;const f=(ph*2)%1;
+  if(gc.width!==w||gc.height!==h){gc.width=w;gc.height=h}
+  gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);
+  const hz=h/2,vp=w/2,lw=Math.max(1,h/900),[R1,G1,B1]=hex(o.col.grid),k=Math.min(1.8,o.glow),f=(ph*2)%1;
+  gx.globalCompositeOperation='lighter';gx.lineWidth=lw;
   for(const dir of[1,-1]){
-    for(let d=1;d<40;d++){const z=d-f;if(z<.6)continue;const y=hz+dir*(h/2)/z;if(dir>0?y>h:y<0)continue;
-      c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.9,1.6/z*.75*k)})`;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
-    c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.9,.45*k)})`;
-    for(let i=-24;i<=24;i++){const xb=vp+i*w*.09;c.beginPath();c.moveTo(vp,hz);c.lineTo(vp+(xb-vp)*2.2,hz+dir*h*1.1);c.stroke()}
+    for(let d=0;d<90;d++){const z=.6+(d+1-f)*.25,y=hz+dir*(h*.3)/z;if(dir>0?y>h+2:y<-2)continue;
+      gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.85,(.06+.6/z)*k)})`;gx.beginPath();gx.moveTo(0,y);gx.lineTo(w,y);gx.stroke()}
+    gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.8,.32*k)})`;
+    for(let i=-30;i<=30;i++){gx.beginPath();gx.moveTo(vp,hz);gx.lineTo(vp+i*w*.075*2.4,hz+dir*h*1.2);gx.stroke()}
   }
-  const hzg=c.createLinearGradient(0,hz-h*.12,0,hz+h*.12);
-  hzg.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);hzg.addColorStop(.5,`rgba(${R1},${G1},${B1},${.35*k})`);hzg.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
-  c.fillStyle=hzg;c.fillRect(0,hz-h*.12,w,h*.24);
-  c.globalCompositeOperation='source-over';c.fillStyle=css(mix([R1,G1,B1],[255,255,255],.75));c.fillRect(0,hz-lw,w,lw*2);
+  /* fade the dense lines into the horizon haze */
+  gx.globalCompositeOperation='destination-out';
+  const fo=gx.createLinearGradient(0,hz-h*.09,0,hz+h*.09);
+  fo.addColorStop(0,'rgba(0,0,0,0)');fo.addColorStop(.5,'rgba(0,0,0,.92)');fo.addColorStop(1,'rgba(0,0,0,0)');
+  gx.fillStyle=fo;gx.fillRect(0,hz-h*.09,w,h*.18);
+  c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);
+  const hzg=c.createLinearGradient(0,hz-h*.14,0,hz+h*.14);
+  hzg.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);hzg.addColorStop(.5,`rgba(${R1},${G1},${B1},${.22*k})`);hzg.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  c.fillStyle=hzg;c.fillRect(0,hz-h*.14,w,h*.28);c.restore();
+}
+/* the horizon line: its own colour, always glowing, gently breathing like a sunrise */
+function drawHorizon(c,w,h,ph,o){
+  const hz=h/2,[R1,G1,B1]=hex(o.col.horizon),k=Math.min(1.8,o.glow),p=.82+.18*Math.sin(TAU*ph),m=Math.max(w,h);
+  c.save();c.globalCompositeOperation='lighter';
+  /* sun bloom */
+  c.save();c.translate(w/2,hz);c.scale(1,.22);
+  const sun=c.createRadialGradient(0,0,0,0,0,m*.55);
+  sun.addColorStop(0,`rgba(${R1},${G1},${B1},${.7*p*k})`);sun.addColorStop(.35,`rgba(${R1},${G1},${B1},${.25*p*k})`);sun.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  c.fillStyle=sun;c.fillRect(-m,-m*.6,m*2,m*1.2);c.restore();
+  /* glow band */
+  const band=c.createLinearGradient(0,hz-h*.05,0,hz+h*.05);
+  band.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);band.addColorStop(.5,`rgba(${R1},${G1},${B1},${.55*p*k})`);band.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  c.fillStyle=band;c.fillRect(0,hz-h*.05,w,h*.1);
+  /* the line itself: colour core with a hot white centre */
+  const lw=Math.max(2,h/260);c.globalCompositeOperation='source-over';
+  const line=c.createLinearGradient(0,0,w,0),cc=css(mix([R1,G1,B1],[255,255,255],.25));
+  line.addColorStop(0,`rgba(${R1},${G1},${B1},.55)`);line.addColorStop(.5,cc);line.addColorStop(1,`rgba(${R1},${G1},${B1},.55)`);
+  c.fillStyle=line;c.fillRect(0,hz-lw,w,lw*2);
+  c.globalCompositeOperation='lighter';const hot=c.createLinearGradient(0,0,w,0);hot.addColorStop(.05,'rgba(255,250,235,0)');hot.addColorStop(.5,`rgba(255,250,235,${.7*p})`);hot.addColorStop(.95,'rgba(255,250,235,0)');c.fillStyle=hot;c.fillRect(0,hz-lw*.35,w,lw*.7);
   c.restore();
 }
 function drawSparks(c,w,h,ph,o){
@@ -217,7 +249,7 @@ function drawSparks(c,w,h,ph,o){
     c.moveTo(x-r*1.6,y);c.lineTo(x+r*1.6,y);c.moveTo(x,y-r*1.6);c.lineTo(x,y+r*1.6);c.stroke()}
   c.restore();
 }
-function drawLayers(c,w,h,ph,o){if(o.rays)drawRays(c,w,h,ph,o);if(o.grid)drawGrid(c,w,h,ph,o);if(o.spark)drawSparks(c,w,h,ph,o)}
+function drawLayers(c,w,h,ph,o){if(o.rays)drawRays(c,w,h,ph,o);if(o.grid)drawGrid(c,w,h,ph,o);if(o.horizon)drawHorizon(c,w,h,ph,o);if(o.spark)drawSparks(c,w,h,ph,o)}
 
 /* ---------- footage key ---------- */
 const kc=document.createElement('canvas'),kx=kc.getContext('2d',{willReadFrequently:true});
@@ -286,27 +318,29 @@ function build(){
   const P=PAGES[S.page];
   if(P==='LOOK'){
     panel.append(el('div','label','BACKGROUND'));const g=el('div','chips');
-    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.spark=false}},sw())));panel.append(g);
+    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.grid=S.horizon=true;S.rays=false}},sw())));panel.append(g);
     panel.append(el('div','hint',{green:'Chroma plate: layers switched off for a clean key. Turn them back on under LAYERS if you want them.',blue:'Chroma plate: layers switched off for a clean key.',
       alpha:'Transparent: only the layers (and your footage) are drawn, ready to stack over other video.',
+      horizon:'The Tron stage: fine grid into the haze, with a glowing horizon line. Change the line colour under COLOURS.',
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
-    const g=el('div','chips');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Sparkles',S.spark,()=>S.spark=!S.spark),
-      chip(S.front?'In front':'Behind',S.front,()=>S.front=!S.front));panel.append(g);
+    const g=el('div','chips');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),chip('Sparkles',S.spark,()=>S.spark=!S.spark));panel.append(g);
     panel.append(slider('GLOW',S.glow,.2,3,.05,v=>S.glow=v,pct),slider('DENSITY',S.density,.2,2.2,.05,v=>S.density=v,pct));
     const l=el('div','chips');[5,10,20,30].forEach(s=>l.append(chip(s+' s loop',S.loop===s,()=>S.loop=s)));panel.append(l);
   }else if(P==='COLOURS'){
     const sw=el('div','swatches');
-    [['warm','WARM'],['cool','COOL'],['grid','GRID'],['rays','RAYS'],['plate','PLATE']].forEach(([k,n])=>{const d=el('label','swatch');const i=el('input');i.type='color';i.value=S.col[k];
-      i.oninput=()=>{S.col[k]=i.value;remember()};d.append(i,document.createTextNode(n));sw.append(d)});
+    [['warm','WARM'],['cool','COOL'],['grid','GRID'],['horizon','HORIZON'],['rays','RAYS'],['plate','PLATE']].forEach(([k,n])=>{const d=el('label','swatch');const i=el('input');i.type='color';i.value=S.col[k];
+      i.oninput=()=>{S.col[k]=i.value;remember()};i.id='col-'+k;d.append(i,document.createTextNode(n));sw.append(d)});
     panel.append(el('div','label','TAP A COLOUR TO CHANGE IT'),sw);
-    panel.append(el('div','hint','Warm and Cool drive the Lava look. Plate is the green-plate colour.'));
+    const hp=el('div','chips c5');[['Sunset','#ff6a1a'],['Sunrise','#ffb03a'],['Rose','#ff3c6e'],['Ice','#8fe6ff'],['Neon','#d23cff']].forEach(([n,v])=>
+      hp.append(chip(n,S.col.horizon===v,()=>S.col.horizon=v,v)));panel.append(el('div','label','HORIZON LINE'),hp);
     const r=el('button','key k-back slim','RESET COLOURS');r.onclick=()=>{S.col={...DEF_COL};remember();build()};panel.append(r);
   }else if(P==='FOOTAGE'){
     const a=el('div','act');const ld=el('button','key k-next slim',F.el?'CHANGE':'LOAD CLIP / PHOTO');ld.onclick=()=>document.getElementById('file').click();
     const cl=el('button','key k-back slim','CLEAR');cl.disabled=!F.el;cl.onclick=clearFootage;a.append(ld,cl);panel.append(a);
     if(F.el){
-      const g=el('div','chips');[['green','Green'],['blue','Blue'],['black','Black'],['none','No key']].forEach(([k,n])=>g.append(chip(n,F.key===k,()=>F.key=k)));panel.append(g);
+      const g=el('div','chips c5');[['green','Green'],['blue','Blue'],['black','Black'],['none','No key']].forEach(([k,n])=>g.append(chip(n,F.key===k,()=>F.key=k)));
+      g.append(chip(S.front?'Light in front':'Light behind',S.front,()=>S.front=!S.front));panel.append(g);
       panel.append(slider('STRENGTH',F.strength,0,1,.01,v=>F.strength=v,pct),slider('SOFTNESS',F.soft,0,1,.01,v=>F.soft=v,pct),slider('SIZE',F.scale,.1,1.6,.01,v=>F.scale=v,pct));
       panel.append(el('div','hint',`${F.name} · drag on the preview to place yourself.`));
     }else panel.append(el('div','hint','Load your green-screen clip or a photo. It gets keyed and placed on the stage, and you drag it where you want it. Exports are silent: keep the sound in your editor.'));
