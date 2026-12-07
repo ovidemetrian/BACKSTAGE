@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v22</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v23</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -137,7 +137,7 @@ const TAU=Math.PI*2;
 const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
 const S={bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
-const KEEP=['bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
+const KEEP=['gridBright','gridDensity','gridMove','gridRows','bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
 try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if((m.ver||0)<20){S.col.grid='#00c8ff';S.col.horizon='#8fe9ff';S.glow=1;S.rays=false}if(S.ripple===true)S.ripple='lake'}catch(e){}
 function remember(){try{const m={ver:20};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
@@ -147,7 +147,7 @@ const LOOKS=[['lava','Lava',()=>`linear-gradient(90deg,${S.col.warm},${S.col.coo
   ['horizon','Horizon',()=>`linear-gradient(180deg,#000 45%,${S.col.horizon} 50%,#000 55%)`],['aurora','Aurora',()=>'linear-gradient(90deg,#28dcbe,#8c50e6)'],['black','Black · Screen',()=>'#000'],
   ['green','Green plate',()=>S.col.plate],['blue','Blue plate',()=>'#0047bb'],['alpha','Transparent',()=>'repeating-conic-gradient(#888 0 25%,#ddd 0 50%) 0 0/8px 8px']];
 const SIZES=[['1080x1080','Square'],['1920x1080','HD'],['1080x1920','Vertical'],['3840x2160','4K'],['2160x3840','4K vert']];
-const PAGES=['LOOK','LAYERS','COLOURS','FOOTAGE','SIZE','SHIP'];
+const PAGES=['LOOK','LAYERS','GRID','COLOURS','FOOTAGE','SIZE','SHIP'];
 
 /* ---------- colour helpers ---------- */
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -210,14 +210,17 @@ function hzOf(o,h){return h*Math.min(.97,Math.max(.03,o.hy??.5))}
 /* The Grid layer IS the Director's Desk grid (directors-desk/showcase.js grid()), on any look, Transparent included:
    91 px tiles at phone scale, camera 0.5 above the floor, ceiling mirrored at 55%, rows fading toward the horizon,
    far lines swallowed at the horizon, the Desk's 25% dim, one tile every 2.6 s. Colour: GRID swatch (Desk cyan by default). */
+/* grid motion: Still / Slow / Desk speed, always a whole number of tiles per loop so it stays seamless */
+function gridMv(ph,o){const m=o.gridMove??1;if(!m)return 0;const t=Math.max(1,Math.round((o.loop||10)/2.6*m));return(ph*t)%1}
 function drawGrid(c,w,h,ph,o){
   const s=Math.min(w,h)/412,hz=Math.round(hzOf(o,h)),cx=w/2,deep=h-hz;if(deep<8)return;
-  const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s/deep,tiles=Math.max(1,Math.round((o.loop||10)/2.6)),mv=(ph*tiles)%1,[R,G,B]=hex(o.col.grid),dim=.75;
-  gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s;
-  const line=(x1,y1,x2,y2,a)=>{a*=dim;gx.strokeStyle=`rgba(${R},${G},${B},${a.toFixed(3)})`;gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
+  const gb=o.gridBright??1.5,gs=1/(o.gridDensity??1);
+  const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s*gs/deep,mv=gridMv(ph,o),[R,G,B]=hex(o.col.grid),dim=.75*gb;
+  gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s*Math.max(1,.6+gb*.4);
+  const line=(x1,y1,x2,y2,a)=>{a=Math.min(1,a*dim);gx.strokeStyle=`rgba(${R},${G},${B},${a.toFixed(3)})`;gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
     gx.strokeStyle=`rgba(${R},${G},${B},${(a*.55).toFixed(3)})`;gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke();};
-  for(let k=-160;k<=160;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
-  for(let n=0;n<3000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
+  const K=Math.ceil(160/gs);for(let k=-K;k<=K;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
+  if(o.gridRows!==false)for(let n=0;n<8000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
   const d=Math.min(deep,110*s),dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
   [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');});
   gx.globalCompositeOperation='destination-out';gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
@@ -343,12 +346,13 @@ function deskScene(c,w,h,ph,o){
   const bgG=c.createLinearGradient(0,0,0,h);bgG.addColorStop(0,'#000');bgG.addColorStop(.58,'#02040c');bgG.addColorStop(1,'#000');
   c.save();c.globalCompositeOperation='source-over';c.fillStyle=bgG;c.fillRect(0,0,w,h);
   if(deep>=8){
-    const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s/deep,tiles=Math.max(1,Math.round((o.loop||10)/2.6)),mv=(ph*tiles)%1;
-    gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s;
-    const line=(x1,y1,x2,y2,a)=>{gx.strokeStyle='rgba(0,200,255,'+a.toFixed(3)+')';gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
+    const gb=o.gridBright??1.5,gs=1/(o.gridDensity??1);
+    const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s*gs/deep,mv=gridMv(ph,o);
+    gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s*Math.max(1,.6+gb*.4);
+    const line=(x1,y1,x2,y2,a)=>{a=Math.min(1,a*gb);gx.strokeStyle='rgba(0,200,255,'+a.toFixed(3)+')';gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
       gx.strokeStyle='rgba(0,200,255,'+(a*.55).toFixed(3)+')';gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke();};
-    for(let k=-160;k<=160;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
-    for(let n=0;n<3000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
+    const K=Math.ceil(160/gs);for(let k=-K;k<=K;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
+    if(o.gridRows!==false)for(let n=0;n<8000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
     const d=Math.min(deep,110*s),dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
     [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');});
     gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
@@ -463,6 +467,13 @@ function build(){
       chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip({sonar:'Sonar',lake:'Lake ripples',pulse:'Pulse'}[S.ripple]||'Ripples',!!S.ripple,()=>{S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':S.ripple==='sonar'?'pulse':false;if(S.ripple==='pulse'){S.px=.5;S.py=.5}}),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}),chip('Glass card',S.glass,()=>S.glass=!S.glass));panel.append(g);
     panel.append(slider('GLOW',S.glow,.2,3,.05,v=>S.glow=v,pct),slider('DENSITY',S.density,.2,2.2,.05,v=>S.density=v,pct));
     const l=el('div','chips');[5,10,20,30].forEach(s=>l.append(chip(s+' s loop',S.loop===s,()=>S.loop=s)));panel.append(l);
+  }else if(P==='GRID'){
+    const on=S.grid||S.bg==='horizon';
+    if(!S.grid&&S.bg!=='horizon'){const t=el('div','chips');t.append(chip('Grid off · tap to switch on',false,()=>S.grid=true));panel.append(t)}
+    panel.append(slider('BRIGHT',S.gridBright??1.5,.3,4,.05,v=>S.gridBright=v,pct),slider('LINES',S.gridDensity??1,.4,3,.05,v=>S.gridDensity=v,v=>'×'+v.toFixed(1)));
+    const gm=el('div','chips');[[0,'Still'],[.5,'Slow'],[1,'Moving']].forEach(([m,n])=>gm.append(chip(n,(S.gridMove??1)===m,()=>S.gridMove=m)));
+    gm.append(chip(S.gridRows===false?'Lines only':'Squares',S.gridRows!==false,()=>S.gridRows=S.gridRows===false?true:false));panel.append(gm);
+    if(on)panel.append(el('div','hint','BRIGHT: how strong the lines are. LINES: more or fewer lines. Still stops the squares moving; Lines only keeps just the lines running to the horizon.'));
   }else if(P==='COLOURS'){
     const sw=el('div','swatches');
     [['warm','WARM'],['cool','COOL'],['grid','GRID'],['horizon','HORIZON'],['rays','RAYS'],['plate','PLATE']].forEach(([k,n])=>{const d=el('label','swatch');const i=el('input');i.type='color';i.value=S.col[k];
