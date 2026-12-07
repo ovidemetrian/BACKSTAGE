@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v18</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v19</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -135,7 +135,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 'use strict';
 const TAU=Math.PI*2;
 const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
-const S={bg:'lava',glass:true,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
+const S={bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
 const KEEP=['bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
 try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if(S.ripple===true)S.ripple='lake'}catch(e){}
@@ -373,7 +373,7 @@ function deskScene(c,w,h,ph,o){
     c.fillStyle=g;c.fillRect(0,hz-ext,w,ext*2)}
   c.fillStyle='#8fe9ff';c.fillRect(0,hz-s,w,2*s);
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,w,h);c.restore();
-  if(o.glass!==false)glassCard(c,w,h,ph,o);
+  if(o.glass===true)glassCard(c,w,h,ph,o);
 }
 /* The Desk's glass card (.sc-stage), from showcase.js: 1000x1950 scaled to fit 84% x 93% of the screen, radius 44,
    white glass .13 -> .08, 2px border, top highlight, slowly turning coloured rim, and the inner glow cycling blue, yellow, red */
@@ -465,7 +465,7 @@ function build(){
   const P=PAGES[S.page];
   if(P==='LOOK'){
     panel.append(el('div','label','BACKGROUND'));const g=el('div','chips');
-    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.glass=true;S.grid=S.horizon=true;S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20;S.col.horizon='#8fe9ff';S.col.grid='#00c8ff';S.glow=1;S.hy=.5}},sw())));panel.append(g);
+    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.glass=false;S.grid=S.horizon=true;S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20;S.col.horizon='#8fe9ff';S.col.grid='#00c8ff';S.glow=1;S.hy=.5}},sw())));panel.append(g);
     panel.append(el('div','hint',{green:'Chroma plate: layers switched off for a clean key. Turn them back on under LAYERS if you want them.',blue:'Chroma plate: layers switched off for a clean key.',
       alpha:'Transparent: only the layers (and your footage) are drawn, ready to stack over other video.',
       horizon:'The Director\'s Desk scene, drawn with the Desk\'s own code and colours. Sparkles, ripples and footage can go on top. Drag the arrows to move the horizon.',
