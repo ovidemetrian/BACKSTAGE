@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v7</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v8</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -228,9 +228,10 @@ function drawGrid(c,w,h,ph,o){
   fo.addColorStop(0,'rgba(0,0,0,0)');fo.addColorStop(.5,'rgba(0,0,0,.92)');fo.addColorStop(1,'rgba(0,0,0,0)');
   gx.fillStyle=fo;gx.fillRect(0,hz-fd,w,fd*2);
   c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);
-  const hzg=c.createLinearGradient(0,hz-h*.14,0,hz+h*.14);
-  hzg.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);hzg.addColorStop(.5,`rgba(${R1},${G1},${B1},${.22*k})`);hzg.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
-  c.fillStyle=hzg;c.fillRect(0,hz-h*.14,w,h*.28);c.restore();
+  /* soft haze: never brighter than this, whatever the Glow (Glow brightens lines only) */
+  const hd=h*.1,hzg=c.createLinearGradient(0,hz-hd,0,hz+hd),ha=.13*Math.min(1,o.glow);
+  hzg.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);hzg.addColorStop(.5,`rgba(${R1},${G1},${B1},${ha})`);hzg.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  c.globalCompositeOperation='screen';c.fillStyle=hzg;c.fillRect(0,hz-hd,w,hd*2);c.restore();
 }
 /* horizon line colour of the moment: shifts toward gold as the sun climbs */
 function lineCol(o,ph){const H=hex(o.col.horizon);if(!o.sun)return H;const up=.5-.5*Math.cos(TAU*ph);return mix(H,[255,214,120],up*.55)}
@@ -247,16 +248,19 @@ function drawHorizon(c,w,h,ph,o){
     const disc=c.createLinearGradient(0,sy-R,0,sy+R);disc.addColorStop(0,'rgba(255,236,170,.95)');disc.addColorStop(1,`rgba(${R1},${G1},${B1},.95)`);
     c.globalCompositeOperation='source-over';c.fillStyle=disc;c.beginPath();c.arc(w/2,sy,R,0,TAU);c.fill();c.restore();
     c.globalCompositeOperation='lighter'}
-  c.save();c.translate(w/2,hz);c.scale(1,.22);
-  const sun=c.createRadialGradient(0,0,0,0,0,m*.55);
-  sun.addColorStop(0,`rgba(${R1},${G1},${B1},${.7*p*k})`);sun.addColorStop(.35,`rgba(${R1},${G1},${B1},${.25*p*k})`);sun.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
-  c.fillStyle=sun;c.fillRect(-m,-m*.6,m*2,m*1.2);c.restore();
-  const bh=h*.05,band=c.createLinearGradient(0,hz-bh,0,hz+bh);
-  band.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);band.addColorStop(.5,`rgba(${R1},${G1},${B1},${.55*p*k})`);band.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  /* bloom and glow band: soft, screen-blended and capped so a pale line can never flood the frame */
+  const kb=Math.min(1,o.glow)*(o.sun?.6+.5*up:p);
+  c.globalCompositeOperation='screen';
+  c.save();c.translate(w/2,hz);c.scale(1,.12);
+  const sun=c.createRadialGradient(0,0,0,0,0,m*.42);
+  sun.addColorStop(0,`rgba(${R1},${G1},${B1},${.42*kb})`);sun.addColorStop(.4,`rgba(${R1},${G1},${B1},${.12*kb})`);sun.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  c.fillStyle=sun;c.fillRect(-m,-m*.5,m*2,m);c.restore();
+  const bh=h*.028,band=c.createLinearGradient(0,hz-bh,0,hz+bh);
+  band.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);band.addColorStop(.5,`rgba(${R1},${G1},${B1},${.4*kb})`);band.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
   c.fillStyle=band;c.fillRect(0,hz-bh,w,bh*2);
-  const lw=Math.max(2,h/260);c.globalCompositeOperation='source-over';
+  const lw=Math.max(1.5,h/360);c.globalCompositeOperation='source-over';
   c.fillStyle=css(mix([R1,G1,B1],[255,255,255],.25));c.fillRect(0,hz-lw,w,lw*2);
-  c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,250,235,${Math.min(.9,.6*p)})`;c.fillRect(0,hz-lw*.35,w,lw*.7);
+  c.fillStyle=`rgba(255,250,235,${Math.min(.85,.5*p*Math.max(1,Math.min(1.6,o.glow)))})`;c.fillRect(0,hz-lw*.35,w,lw*.7);
   c.restore();
 }
 /* ripples: 'lake' = water-drop rings lying on the floor; 'sonar' = ghost circles from a centre that roams while it pulses */
@@ -408,7 +412,7 @@ function build(){
     panel.append(sw);
     const pr=(label,key,list)=>{const row=el('div','prow chips tight');row.append(el('div','label',label));
       list.forEach(([n,v])=>row.append(chip(n,S.col[key]===v,()=>S.col[key]=v,v)));return row};
-    panel.append(pr('LINE','horizon',[['Sunset','#ff6a1a'],['Sunrise','#ffb03a'],['Rose','#ff3c6e'],['Ice','#8fe6ff'],['Neon','#d23cff']]),
+    panel.append(pr('LINE','horizon',[['Desk','#9fdcef'],['Sunset','#ff6a1a'],['Sunrise','#ffb03a'],['Rose','#ff3c6e'],['Neon','#d23cff']]),
       pr('GRID','grid',[['Cyan','#46c8eb'],['Amber','#ffb347'],['Magenta','#ff4fd8'],['Lime','#7dff6a'],['White','#e8eef8']]));
     const r=el('button','key k-back slim','RESET COLOURS');r.onclick=()=>{S.col={...DEF_COL};remember();build()};panel.append(r);
   }else if(P==='FOOTAGE'){
