@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v19</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v20</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -138,8 +138,8 @@ const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',ra
 const S={bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
 const KEEP=['bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
-try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if(S.ripple===true)S.ripple='lake'}catch(e){}
-function remember(){try{const m={};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
+try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if((m.ver||0)<20){S.col.grid='#00c8ff';S.col.horizon='#8fe9ff';S.glow=1;S.rays=false}if(S.ripple===true)S.ripple='lake'}catch(e){}
+function remember(){try{const m={ver:20};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
 const F={el:null,kind:null,name:'',key:'green',strength:.5,soft:.35,scale:.8,x:.5,y:.55};
 
@@ -207,33 +207,21 @@ function drawRays(c,w,h,ph,o){
 /* each target canvas gets its own grid scratch canvas */
 function scratch(c,w,h){let g=c.__g;if(!g){g=c.__g=document.createElement('canvas');g.__x=g.getContext('2d')}if(g.width!==w||g.height!==h){g.width=w;g.height=h}return g}
 function hzOf(o,h){return h*Math.min(.97,Math.max(.03,o.hy??.5))}
-/* The grid from the Director's Desk splash (directors-desk/showcase.js), ported as-is:
-   square tiles in true perspective, camera half a unit above the floor, tiles 20% of the floor depth wide at the bottom edge,
-   the ceiling is the same floor mirrored above the horizon (dimmer, like a reflection), rows fade into the horizon,
-   and the horizon swallows the far lines. Rolls toward you forever, very slowly. */
+/* The Grid layer IS the Director's Desk grid (directors-desk/showcase.js grid()), on any look, Transparent included:
+   91 px tiles at phone scale, camera 0.5 above the floor, ceiling mirrored at 55%, rows fading toward the horizon,
+   far lines swallowed at the horizon, the Desk's 25% dim, one tile every 2.6 s. Colour: GRID swatch (Desk cyan by default). */
 function drawGrid(c,w,h,ph,o){
-  const gc=scratch(c,w,h),gx=gc.__x,hz=hzOf(o,h),cx=w/2,deep=Math.max(h-hz,8),f=deep,sq=.2,[R1,G1,B1]=hex(o.col.grid),k=Math.min(2,o.glow);
-  const tiles=Math.max(1,Math.round((o.loop||10)/5)),mv=(ph*tiles)%1;
-  gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=Math.max(1,1.2*Math.min(w,h)/412);
-  const line=(x1,y1,x2,y2,a)=>{a=Math.min(1,a*k);
-    gx.strokeStyle=`rgba(${R1},${G1},${B1},${a.toFixed(3)})`;gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
-    gx.strokeStyle=`rgba(${R1},${G1},${B1},${(a*.55).toFixed(3)})`;gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke()};
-  const kmax=Math.ceil((w/2)/(f*sq))+4;
-  for(let j=-kmax;j<=kmax;j++){const X=j*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34*.75)}
-  for(let n=0;n<600;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>Math.max(h,2*hz)+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2)*.75)}
-  /* the horizon swallows the far lines */
-  const d=Math.min(deep,deep*.24+2);gx.globalCompositeOperation='destination-out';
-  const dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
-  [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)')});
-  gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
-  c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);
-  /* a faint mist of the grid colour where the lines are swallowed, so the horizon melts instead of leaving a dark seam */
-  const mist=c.createLinearGradient(0,hz-d,0,hz+d),ma=(o.horizon?0:.1)*Math.min(1,o.glow);
-  mist.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);mist.addColorStop(.5,`rgba(${R1},${G1},${B1},${ma})`);mist.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
-  c.globalCompositeOperation='screen';c.fillStyle=mist;c.fillRect(0,hz-d,w,d*2);
-  const n2=d*.14,core=c.createLinearGradient(0,hz-n2,0,hz+n2);
-  core.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);core.addColorStop(.5,`rgba(${R1},${G1},${B1},${ma*2.6})`);core.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
-  c.fillStyle=core;c.fillRect(0,hz-n2,w,n2*2);c.restore();
+  const s=Math.min(w,h)/412,hz=Math.round(hzOf(o,h)),cx=w/2,deep=h-hz;if(deep<8)return;
+  const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s/deep,tiles=Math.max(1,Math.round((o.loop||10)/2.6)),mv=(ph*tiles)%1,[R,G,B]=hex(o.col.grid),dim=.75;
+  gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s;
+  const line=(x1,y1,x2,y2,a)=>{a*=dim;gx.strokeStyle=`rgba(${R},${G},${B},${a.toFixed(3)})`;gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
+    gx.strokeStyle=`rgba(${R},${G},${B},${(a*.55).toFixed(3)})`;gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke();};
+  for(let k=-160;k<=160;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
+  for(let n=0;n<3000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
+  const d=Math.min(deep,110*s),dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
+  [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');});
+  gx.globalCompositeOperation='destination-out';gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
+  c.save();c.globalCompositeOperation='source-over';c.drawImage(gc,0,0);c.restore();
 }
 /* horizon line colour of the moment: shifts toward gold as the sun climbs */
 function lineCol(o,ph){const H=hex(o.col.horizon);if(!o.sun)return H;const up=.5-.5*Math.cos(TAU*ph);return mix(H,[255,214,120],up*.55)}
@@ -548,7 +536,8 @@ function exportRender(x,w,h,ph,o){
   if(o.bg!=='alpha'||F.el){render(x,w,h,ph,o);return}
   render(x,w,h,ph,{...o,bg:'black'});
   const im=x.getImageData(0,0,w,h),d=im.data;
-  for(let i=0;i<d.length;i+=4){const m=d[i]>d[i+1]?(d[i]>d[i+2]?d[i]:d[i+2]):(d[i+1]>d[i+2]?d[i+1]:d[i+2]);d[i+3]=SQ[m]}
+  for(let i=0;i<d.length;i+=4){const m=d[i]>d[i+1]?(d[i]>d[i+2]?d[i]:d[i+2]):(d[i+1]>d[i+2]?d[i+1]:d[i+2]);if(!m){d[i+3]=0;continue}
+    const f=Math.min(2.5,255/m);d[i]=Math.min(255,d[i]*f);d[i+1]=Math.min(255,d[i+1]*f);d[i+2]=Math.min(255,d[i+2]*f);d[i+3]=SQ[m]}
   x.putImageData(im,0,0)}
 async function frameAt(x,w,h,i,N,fps,o){
   if(F.kind==='video')await seek(F.el,(i/fps)%F.el.duration);
