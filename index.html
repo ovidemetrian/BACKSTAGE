@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v10</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v11</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -471,12 +471,22 @@ function download(blob,name){S.file=new File([blob],name,{type:blob.type});const
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function seek(v,t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);r()};v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,2000)})}
 /* draws frame i of N, seeking footage to its exact time */
+/* Transparent exports: light layers are drawn on black, then the alpha is taken from their brightness while the colour
+   stays as it looks on black. A phone player that ignores transparency shows exactly the on-black look (no solid glow
+   bands), and editors still get a real alpha channel. With footage, the plain alpha is kept so you are not keyed away. */
+const SQ=new Uint8Array(256).map((_,i)=>Math.round(Math.sqrt(i/255)*255));
+function exportRender(x,w,h,ph,o){
+  if(o.bg!=='alpha'||F.el){render(x,w,h,ph,o);return}
+  render(x,w,h,ph,{...o,bg:'black'});
+  const im=x.getImageData(0,0,w,h),d=im.data;
+  for(let i=0;i<d.length;i+=4){const m=d[i]>d[i+1]?(d[i]>d[i+2]?d[i]:d[i+2]):(d[i+1]>d[i+2]?d[i+1]:d[i+2]);d[i+3]=SQ[m]}
+  x.putImageData(im,0,0)}
 async function frameAt(x,w,h,i,N,fps,o){
   if(F.kind==='video')await seek(F.el,(i/fps)%F.el.duration);
-  render(x,w,h,((i/fps)/S.loop)%1,o)}
+  exportRender(x,w,h,((i/fps)/S.loop)%1,o)}
 async function withFootagePaused(fn){const vid=F.kind==='video'?F.el:null;if(vid)vid.pause();try{return await fn()}finally{if(vid&&S.playing)vid.play().catch(()=>{})}}
 function savePng(){const{w,h}=dims(),c=document.createElement('canvas');c.width=w;c.height=h;
-  render(c.getContext('2d'),w,h,(now()/S.loop)%1,S);c.toBlob(b=>download(b,stamp('png')),'image/png')}
+  exportRender(c.getContext('2d',{willReadFrequently:true}),w,h,(now()/S.loop)%1,S);c.toBlob(b=>download(b,stamp('png')),'image/png')}
 function pickMime(){
   if(!window.MediaRecorder)return null;
   const mp4=['video/mp4;codecs=avc1.640033','video/mp4;codecs=avc1','video/mp4'],webm=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
@@ -511,7 +521,7 @@ async function encodeLoop(){
   const muxer=pick.box==='mp4'?new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:w,height:h,frameRate:fps},fastStart:'in-memory'})
     :new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'V_VP9',width:w,height:h,frameRate:fps,alpha}});
   let err=null;const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>err=e});enc.configure(pick.cfg);
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{alpha,willReadFrequently:!alpha});
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{alpha,willReadFrequently:true});
   const prog=document.getElementById('prog'),st=document.getElementById('status');st.textContent=`Rendering ${N} frames…`;
   await withFootagePaused(async()=>{
     for(let i=0;i<N;i++){
@@ -544,7 +554,7 @@ async function pngFrames(){
   if(S.busy)return;const{w,h}=dims(),fps=S.fps,N=Math.round(exportSeconds()*fps),o={...S};
   let lock=null;try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
   S.busy=true;build();const prog=document.getElementById('prog'),st=document.getElementById('status');
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),files=[],base=stamp('x').slice(0,-2)+'-'+fps+'fps';
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),files=[],base=stamp('x').slice(0,-2)+'-'+fps+'fps';
   try{await withFootagePaused(async()=>{for(let i=0;i<N;i++){x.clearRect(0,0,w,h);await frameAt(x,w,h,i,N,fps,o);
       const b=await new Promise(r=>c.toBlob(r,'image/png'));files.push({name:`${base}/frame_${String(i).padStart(5,'0')}.png`,data:new Uint8Array(await b.arrayBuffer())});
       prog.style.width=(i/N*100)+'%';st.textContent=`Frame ${i+1} of ${N}`}});
@@ -563,11 +573,11 @@ async function recordLoop(){
   const mime=pickMime();if(!mime)return;
   const{w,h}=dims(),c=document.createElement('canvas');c.width=w;c.height=h;
   c.style.cssText='position:fixed;left:-99999px;top:0';document.body.append(c);
-  const x=c.getContext('2d',{alpha:S.bg==='alpha'}),o={...S},P=exportSeconds();
+  const x=c.getContext('2d',{alpha:S.bg==='alpha',willReadFrequently:true}),o={...S},P=exportSeconds();
   let lock=null;try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
   S.busy=true;build();const prog=document.getElementById('prog'),st=document.getElementById('status');
   if(F.kind==='video'){F.el.currentTime=0;F.el.play().catch(()=>{})}
-  render(x,w,h,0,o);
+  exportRender(x,w,h,0,o);
   const stream=c.captureStream(30),rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(Math.round(w*h*30*.12),60e6)}),chunks=[];
   rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   rec.onstop=async()=>{let blob=new Blob(chunks,{type:mime.split(';')[0]});
@@ -577,7 +587,7 @@ async function recordLoop(){
   rec.start(500);const start=performance.now();st.textContent='Recording in real time… keep the screen on.';
   (function f(){const t=(performance.now()-start)/1000;
     if(t>=P){prog.style.width='100%';setTimeout(()=>rec.stop(),60);return}
-    x.clearRect(0,0,w,h);render(x,w,h,(t/S.loop)%1,o);prog.style.width=(t/P*100)+'%';requestAnimationFrame(f)})();
+    x.clearRect(0,0,w,h);exportRender(x,w,h,(t/S.loop)%1,o);prog.style.width=(t/P*100)+'%';requestAnimationFrame(f)})();
 }
 
 /* ---------- badge + info ---------- */
