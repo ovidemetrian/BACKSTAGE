@@ -1,5 +1,5 @@
-const V='backstage-v1';
-const SHELL=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
+const V='backstage-v2';
+const SHELL=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','lib/mp4-muxer.js','lib/webm-muxer.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==V).map(n=>caches.delete(n)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{
