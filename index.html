@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v21</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v22</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -492,11 +492,13 @@ function build(){
     panel.append(el('div','label',`${LOOKS.find(l=>l[0]===S.bg)[1].toUpperCase()} · ${w}×${h} · ${exportSeconds().toFixed(1)}s · ${S.fps} FPS${F.el?' · WITH FOOTAGE':''}`));
     const a=el('div','act');
     const p=el('button','key k-back','SAVE PNG');p.onclick=savePng;
-    const v=el('button','key k-next','RECORD LOOP');v.onclick=recordLoop;v.disabled=!(window.VideoEncoder||pickMime());
+    const v=el('button','key k-next',S.bg==='alpha'?'MP4 · ON BLACK':'RECORD LOOP');v.onclick=recordLoop;v.disabled=!(window.VideoEncoder||pickMime());
     a.append(p,v);panel.append(a);
-    if(S.bg==='alpha'){const q=el('button','key k-mid slim','PNG FRAMES · ZIP');q.onclick=pngFrames;panel.append(q)}
+    if(S.bg==='alpha'){const b2=el('div','act');const q=el('button','key k-mid slim','PNG FRAMES · ZIP');q.onclick=pngFrames;
+      const wb=el('button','key k-back slim','WEBM + ALPHA');wb.disabled=!window.VideoEncoder;wb.onclick=async()=>{S.wantWebm=true;try{await recordLoop()}finally{S.wantWebm=false}};
+      b2.append(q,wb);panel.append(b2)}
     const bar=el('div','bar');bar.innerHTML='<i id="prog"></i>';panel.append(bar);
-    const st=el('div','hint',S.bg==='alpha'?'Transparent: PNG FRAMES is frame-exact with full alpha (import as an image sequence). The WebM loop records in real time.':
+    const st=el('div','hint',S.bg==='alpha'?'MP4 · ON BLACK opens in every editor: put it above your video and set the clip to Screen (or Add). The black disappears. PNG FRAMES keeps true transparency for editors that import image sequences. WEBM + ALPHA plays transparent in browsers; most editors cannot read it.':
       S.bg==='black'?'Black · Screen: in your editor set the clip to Screen or Add.':window.VideoEncoder?'Frame-exact: the last frame meets the first, no dropped frames.':'Real-time recording on this browser. Keep the screen on.');st.id='status';panel.append(st);
     if(S.file&&navigator.canShare&&navigator.canShare({files:[S.file]})){
       const sh=el('button','key k-mid slim','SHARE '+S.file.name.split('.').pop().toUpperCase());
@@ -523,7 +525,7 @@ function clearFootage(silent){if(F.el){if(F.kind==='video')F.el.pause();URL.revo
 
 /* ---------- export ---------- */
 function exportSeconds(){return F.kind==='video'&&S.len==='clip'?F.el.duration:S.loop}
-function stamp(ext){const{w,h}=dims();return`backstage-${S.bg}${F.el?'-footage':''}-${w}x${h}-${Math.round(exportSeconds())}s.${ext}`}
+function stamp(ext){const{w,h}=dims();return`backstage-${S.bg==='alpha'&&ext==='mp4'?'screen-on-black':S.bg}${F.el?'-footage':''}-${w}x${h}-${Math.round(exportSeconds())}s.${ext}`}
 function download(blob,name){S.file=new File([blob],name,{type:blob.type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function seek(v,t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);r()};v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,2000)})}
@@ -548,7 +550,7 @@ function savePng(){const{w,h}=dims(),c=document.createElement('canvas');c.width=
 function pickMime(){
   if(!window.MediaRecorder)return null;
   const mp4=['video/mp4;codecs=avc1.640033','video/mp4;codecs=avc1','video/mp4'],webm=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
-  return(S.bg==='alpha'?webm:[...mp4,...webm]).find(m=>MediaRecorder.isTypeSupported(m))||null}
+  return(S.bg==='alpha'&&S.wantWebm?webm:[...mp4,...webm]).find(m=>MediaRecorder.isTypeSupported(m))||null}
 /* canvas -> limited-range BT.709 I420, the colour format every editor and phone gallery expects */
 let yuvBuf=null;
 function toI420(x,w,h,ts,du,px){
@@ -612,8 +614,10 @@ async function encodeAlphaLoop(w,h,fps,N,o){
   return true;
 }
 async function encodeLoop(){
-  const{w,h}=dims(),fps=S.fps,N=Math.round(exportSeconds()*fps),alpha=S.bg==='alpha',o={...S};
-  if(alpha)return encodeAlphaLoop(w,h,fps,N,o);
+  const{w,h}=dims(),fps=S.fps,N=Math.round(exportSeconds()*fps),o={...S};let alpha=S.bg==='alpha';
+  if(alpha&&S.wantWebm)return encodeAlphaLoop(w,h,fps,N,o);
+  /* Transparent -> editor-safe MP4: the same layers on pure black; set the clip to Screen in the editor */
+  if(alpha){o.bg='black';alpha=false}
   const bitrate=Math.min(Math.round(w*h*fps*.2),50e6);
   const tries=alpha?[['webm','vp09.00.40.08']]:[...avcCodecs(w,h,fps),['webm','vp09.00.40.08']];
   let pick=null;
@@ -673,7 +677,7 @@ async function recordLoop(){
     lock?.release?.();S.busy=false;
     if(ok){build();document.getElementById('status').textContent=S.lastBox==='webm'&&S.bg!=='alpha'?'Saved as WebM: this phone could not make MP4 here. If your editor will not open it, export PNG FRAMES instead.':(S.bg==='alpha'?'Saved transparent WebM (VP9 + alpha). Frame-exact, ready for the timeline.':'Saved. Frame-exact, ready for the timeline.');document.getElementById('prog').style.width='100%';return}
   }
-  if(S.bg==='alpha'){build();const s=document.getElementById('status');if(s)s.textContent='This browser cannot make transparent video. Use PNG FRAMES: same layer, frame-exact.';return}
+  if(S.bg==='alpha'&&S.wantWebm){build();const s=document.getElementById('status');if(s)s.textContent='This browser cannot make transparent video. Use PNG FRAMES: same layer, frame-exact.';return}
   const mime=pickMime();if(!mime)return;
   const{w,h}=dims(),c=document.createElement('canvas');c.width=w;c.height=h;
   c.style.cssText='position:fixed;left:-99999px;top:0';document.body.append(c);
