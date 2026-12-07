@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v8</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v9</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -213,23 +213,23 @@ function drawGrid(c,w,h,ph,o){
   const gc=scratch(c,w,h),gx=gc.__x;
   gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);
   const hz=hzOf(o,h),vp=w/2,lw=Math.max(1,Math.max(w,h)/1600),[R1,G1,B1]=hex(o.col.grid),k=Math.min(1.8,o.glow);
-  const F=h*.5,T=.2,move=(ph*2)%1,far=Math.max(w,h)*1.3;   /* F focal (camera height 1), T tile size */
+  const F=h*.5,T=.2,move=ph%1,far=Math.max(w,h)*1.3;   /* F focal (camera height 1), T tile size */
   gx.globalCompositeOperation='lighter';gx.lineWidth=lw;
   for(const dir of[1,-1]){
     const room=dir>0?h-hz:hz;if(room<2)continue;
     for(let n=0;n<260;n++){const Z=(n+1-move)*T;if(Z<=.02)continue;const off=F/Z;if(off>room+2)continue;if(off<h*.008)break;
-      const y=hz+dir*off;gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.85,(.05+.5/Math.sqrt(Z*4))*k)})`;
+      const y=hz+dir*off,near=Math.min(1,Math.pow(off/(h*.12),1.4));gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.85,(.05+.5/Math.sqrt(Z*4))*k*near)})`;
       gx.beginPath();gx.moveTo(0,y);gx.lineTo(w,y);gx.stroke()}
     const jmax=Math.ceil(w/(F*T))+2;gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.8,.36*k)})`;
     for(let j=-jmax;j<=jmax;j++){const X=j*T;gx.beginPath();gx.moveTo(vp,hz);gx.lineTo(vp+far*X,hz+dir*far);gx.stroke()}
   }
   gx.globalCompositeOperation='destination-out';
-  const fd=h*.08,fo=gx.createLinearGradient(0,hz-fd,0,hz+fd);
-  fo.addColorStop(0,'rgba(0,0,0,0)');fo.addColorStop(.5,'rgba(0,0,0,.92)');fo.addColorStop(1,'rgba(0,0,0,0)');
+  const fd=h*.07,fo=gx.createLinearGradient(0,hz-fd,0,hz+fd);
+  fo.addColorStop(0,'rgba(0,0,0,0)');fo.addColorStop(.3,'rgba(0,0,0,.35)');fo.addColorStop(.5,'rgba(0,0,0,.9)');fo.addColorStop(.7,'rgba(0,0,0,.35)');fo.addColorStop(1,'rgba(0,0,0,0)');
   gx.fillStyle=fo;gx.fillRect(0,hz-fd,w,fd*2);
   c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);
   /* soft haze: never brighter than this, whatever the Glow (Glow brightens lines only) */
-  const hd=h*.1,hzg=c.createLinearGradient(0,hz-hd,0,hz+hd),ha=.13*Math.min(1,o.glow);
+  const hd=h*.09,hzg=c.createLinearGradient(0,hz-hd,0,hz+hd),ha=.2*Math.min(1,o.glow);
   hzg.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);hzg.addColorStop(.5,`rgba(${R1},${G1},${B1},${ha})`);hzg.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
   c.globalCompositeOperation='screen';c.fillStyle=hzg;c.fillRect(0,hz-hd,w,hd*2);c.restore();
 }
@@ -373,7 +373,7 @@ function drawPreview(){
 })();
 /* page background: Ovi's lava stage */
 const bg=document.getElementById('bgfx'),bx=bg.getContext('2d');
-const BGO={bg:'horizon',rays:false,spark:true,grid:true,horizon:true,glow:.9,density:.6,hy:.5,get col(){return S.col}};
+const BGO={bg:'horizon',rays:false,spark:false,grid:true,horizon:false,glow:.9,density:.6,hy:.5,get col(){return S.col}};
 function drawBg(){const W=Math.ceil(innerWidth/2),H=Math.ceil(innerHeight/2);if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}
   const t=(performance.now()/1000/30)%1;drawBase(bx,W,H,t,BGO);drawLayers(bx,W,H,t,BGO)}
 let last=0;
@@ -395,10 +395,10 @@ function build(){
   const P=PAGES[S.page];
   if(P==='LOOK'){
     panel.append(el('div','label','BACKGROUND'));const g=el('div','chips');
-    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.grid=S.horizon=true;S.rays=false}},sw())));panel.append(g);
+    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.grid=true;S.horizon=S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20}},sw())));panel.append(g);
     panel.append(el('div','hint',{green:'Chroma plate: layers switched off for a clean key. Turn them back on under LAYERS if you want them.',blue:'Chroma plate: layers switched off for a clean key.',
       alpha:'Transparent: only the layers (and your footage) are drawn, ready to stack over other video.',
-      horizon:'The Tron stage. Drag the horizon arrows up or down on the preview for 3D perspective. Line and grid colours under COLOURS.',
+      horizon:'The Tron stage: just the grid, drifting forward forever, very slowly. Add the glowing line, sun or sparkles under LAYERS. Drag the arrows to move the horizon.',
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
     const g=el('div','chips c3 tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
