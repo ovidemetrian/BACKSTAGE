@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v24</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v25</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -198,7 +198,7 @@ function drawBase(c,w,h,ph,o){
 }
 /* ---------- layers ---------- */
 function drawRays(c,w,h,ph,o){
-  const n=14,cx=w/2,cy=h/2,r=Math.hypot(w,h),rot=ph*TAU/n,[R1,G1,B1]=hex(o.col.rays),a=Math.min(.5,.16*o.glow);
+  const n=Math.max(3,Math.round(14*o.density)),cx=w/2,cy=h/2,r=Math.hypot(w,h),rot=ph*TAU/n,[R1,G1,B1]=hex(o.col.rays),a=Math.min(.9,.16*o.glow);
   c.save();c.globalCompositeOperation='lighter';
   const g=c.createRadialGradient(cx,cy,0,cx,cy,r*.6);g.addColorStop(0,`rgba(${R1},${G1},${B1},${a})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);c.fillStyle=g;
   for(let i=0;i<n;i++){const t=rot+i*TAU/n;c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,t,t+TAU/n*.42);c.closePath();c.fill()}
@@ -234,69 +234,69 @@ function lineCol(o,ph){const H=hex(o.col.horizon);if(!o.sun)return H;const up=.5
    scaled from the phone (412 CSS px wide) to the frame */
 function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
 function deskLine(c,w,h,o){
-  const hz=hzOf(o,h),u=Math.min(w,h)/412,dim=.75;
+  const G0=o.glow??1,hz=hzOf(o,h),u=Math.min(w,h)/412,dim=.75*G0,wide=Math.sqrt(G0);
   c.save();c.globalCompositeOperation='screen';
   for(const[b,sp,R,G,B,A]of[[60,12,0,120,255,.22],[16,3,0,190,255,.6]]){
-    const half=(1+sp)*u,sig=Math.max(.5,b*u/2),ext=half+sig*3.2,g=c.createLinearGradient(0,hz-ext,0,hz+ext),k=Math.SQRT2*sig;
-    for(let i=0;i<=40;i++){const t=i/40,y=-ext+t*2*ext,a=A*dim*.5*(erf((y+half)/k)-erf((y-half)/k));
+    const half=(1+sp)*u,sig=Math.max(.5,b*wide*u/2),ext=half+sig*3.2,g=c.createLinearGradient(0,hz-ext,0,hz+ext),k=Math.SQRT2*sig;
+    for(let i=0;i<=40;i++){const t=i/40,y=-ext+t*2*ext,a=Math.min(1,A*dim*.5*(erf((y+half)/k)-erf((y-half)/k)));
       g.addColorStop(t,`rgba(${R},${G},${B},${Math.max(0,a).toFixed(4)})`)}
     c.fillStyle=g;c.fillRect(0,hz-ext,w,ext*2)}
-  c.globalCompositeOperation='source-over';c.fillStyle=`rgb(${Math.round(143*dim)},${Math.round(233*dim)},${Math.round(255*dim)})`;c.fillRect(0,hz-u,w,2*u);c.restore();
+  c.globalCompositeOperation='source-over';const lv=Math.min(1,.75*Math.max(1,G0));c.fillStyle=`rgb(${Math.round(143*lv)},${Math.round(233*lv)},${Math.round(255*lv)})`;c.fillRect(0,hz-u,w,2*u);c.restore();
 }
 /* the horizon line: its own colour, glowing edge to edge, breathing like a sunrise */
 function drawHorizon(c,w,h,ph,o){
-  const hz=hzOf(o,h),[R1,G1,B1]=lineCol(o,ph),k=Math.min(1.8,o.glow),m=Math.max(w,h);
+  const hz=hzOf(o,h),[R1,G1,B1]=lineCol(o,ph),k=o.glow,m=Math.max(w,h);
   const up=o.sun?.5-.5*Math.cos(TAU*ph):.5,p=o.sun?.55+.6*up:.82+.18*Math.sin(TAU*ph);
   c.save();c.globalCompositeOperation='lighter';
   if(o.sun){/* the sun: rises above the line and sets below it over one loop */
     const R=Math.min(w,h)*.17,sy=hz+R*1.15*Math.cos(TAU*ph);
     c.save();c.beginPath();c.rect(0,0,w,hz);c.clip();
-    const halo=c.createRadialGradient(w/2,sy,R*.6,w/2,sy,R*2.6);halo.addColorStop(0,`rgba(${R1},${G1},${B1},${.45*k})`);halo.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+    const halo=c.createRadialGradient(w/2,sy,R*.6,w/2,sy,R*2.6);halo.addColorStop(0,`rgba(${R1},${G1},${B1},${Math.min(1,.45*k)})`);halo.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
     c.fillStyle=halo;c.fillRect(w/2-R*3,sy-R*3,R*6,R*6);
     const disc=c.createLinearGradient(0,sy-R,0,sy+R);disc.addColorStop(0,'rgba(255,236,170,.95)');disc.addColorStop(1,`rgba(${R1},${G1},${B1},.95)`);
     c.globalCompositeOperation='source-over';c.fillStyle=disc;c.beginPath();c.arc(w/2,sy,R,0,TAU);c.fill();c.restore();
     c.globalCompositeOperation='lighter'}
   /* bloom and glow band: soft, screen-blended and capped so a pale line can never flood the frame */
-  const kb=Math.min(1,o.glow)*(o.sun?.6+.5*up:p);
+  const kb=o.glow*(o.sun?.6+.5*up:p),A=v=>Math.min(1,v).toFixed(3);
   c.globalCompositeOperation='screen';
   c.save();c.translate(w/2,hz);c.scale(1,.12);
   const sun=c.createRadialGradient(0,0,0,0,0,m*.42);
-  sun.addColorStop(0,`rgba(${R1},${G1},${B1},${.42*kb})`);sun.addColorStop(.4,`rgba(${R1},${G1},${B1},${.12*kb})`);sun.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  sun.addColorStop(0,`rgba(${R1},${G1},${B1},${A(.42*kb)})`);sun.addColorStop(.4,`rgba(${R1},${G1},${B1},${A(.12*kb)})`);sun.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
   c.fillStyle=sun;c.fillRect(-m,-m*.5,m*2,m);c.restore();
-  const bh=h*.028,band=c.createLinearGradient(0,hz-bh,0,hz+bh);
-  band.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);band.addColorStop(.5,`rgba(${R1},${G1},${B1},${.4*kb})`);band.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  const bh=h*.028*Math.sqrt(Math.max(.3,o.glow)),band=c.createLinearGradient(0,hz-bh,0,hz+bh);
+  band.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);band.addColorStop(.5,`rgba(${R1},${G1},${B1},${A(.4*kb)})`);band.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
   c.fillStyle=band;c.fillRect(0,hz-bh,w,bh*2);
   const lw=Math.max(1.5,h/360);c.globalCompositeOperation='source-over';
   c.fillStyle=css(mix([R1,G1,B1],[255,255,255],.25));c.fillRect(0,hz-lw,w,lw*2);
-  c.fillStyle=`rgba(255,250,235,${Math.min(.85,.5*p*Math.max(1,Math.min(1.6,o.glow)))})`;c.fillRect(0,hz-lw*.35,w,lw*.7);
+  c.fillStyle=`rgba(255,250,235,${Math.min(1,.5*p*Math.max(.4,o.glow))})`;c.fillRect(0,hz-lw*.35,w,lw*.7);
   c.restore();
 }
 /* ripples: 'lake' = water-drop rings lying on the floor; 'sonar' = ghost circles from a centre that roams while it pulses */
 function sonarCentre(o,q){return[o.px+.16*Math.sin(TAU*q),o.py+.1*Math.sin(TAU*2*q+.6)]}
 function drawRipples(c,w,h,ph,o){
-  const[R1,G1,B1]=lineCol(o,ph),k=Math.min(1.8,o.glow),m=Math.min(w,h);
+  const[R1,G1,B1]=lineCol(o,ph),k=o.glow,m=Math.min(w,h),dn=o.density??1;
   c.save();c.globalCompositeOperation='lighter';
   if(o.ripple==='pulse'){/* plain round pulse from a fixed centre, dead centre by default */
-    const n=5,cyc=2,maxR=Math.hypot(w,h)*.5,x=o.px*w,y=o.py*h;
+    const n=Math.max(1,Math.round(5*dn)),cyc=2,maxR=Math.hypot(w,h)*.5,x=o.px*w,y=o.py*h;
     for(let i=0;i<n;i++){const t=(ph*cyc+i/n)%1,r=t*maxR,a=Math.pow(1-t,1.8)*k;if(r<2)continue;
       c.lineWidth=m*.02*(1-t*.5);c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.15)})`;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();
       c.lineWidth=m*.005;c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.6)})`;c.stroke();
       c.lineWidth=Math.max(1,m*.0018);c.strokeStyle=`rgba(255,250,235,${Math.min(1,a*.7)})`;c.stroke()}
     const beat=.5+.5*Math.cos(TAU*ph*cyc),cr=m*.045*(1+beat*.5);
-    const g=c.createRadialGradient(x,y,0,x,y,cr);g.addColorStop(0,`rgba(255,250,235,${.55+.4*beat})`);g.addColorStop(.4,`rgba(${R1},${G1},${B1},${.45*k})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+    const g=c.createRadialGradient(x,y,0,x,y,cr);g.addColorStop(0,`rgba(255,250,235,${.55+.4*beat})`);g.addColorStop(.4,`rgba(${R1},${G1},${B1},${Math.min(1,.45*k)})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
     c.fillStyle=g;c.beginPath();c.arc(x,y,cr,0,TAU);c.fill();c.restore();return}
   if(o.ripple==='sonar'){
-    const n=7,cyc=3,maxR=Math.max(w,h)*.6;
+    const n=Math.max(1,Math.round(7*dn)),cyc=3,maxR=Math.max(w,h)*.6;
     for(let i=0;i<n;i++){const t=(ph*cyc+i/n)%1,born=((ph-t/cyc)%1+1)%1,[bx,by]=sonarCentre(o,born),r=t*maxR,a=Math.pow(1-t,1.6)*k;if(r<2)continue;
       const x=bx*w,y=by*h;
       c.lineWidth=m*.03*(1-t*.5);c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.12)})`;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();
       c.lineWidth=m*.008;c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.35)})`;c.stroke();
       c.lineWidth=Math.max(1,m*.002);c.strokeStyle=`rgba(255,250,235,${Math.min(1,a*.5)})`;c.stroke()}
     const[cx,cy]=sonarCentre(o,ph),beat=.5+.5*Math.cos(TAU*ph*cyc),cr=m*.05*(1+beat*.4);
-    const g=c.createRadialGradient(cx*w,cy*h,0,cx*w,cy*h,cr);g.addColorStop(0,`rgba(255,250,235,${.5+.4*beat})`);g.addColorStop(.4,`rgba(${R1},${G1},${B1},${.4*k})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+    const g=c.createRadialGradient(cx*w,cy*h,0,cx*w,cy*h,cr);g.addColorStop(0,`rgba(255,250,235,${.5+.4*beat})`);g.addColorStop(.4,`rgba(${R1},${G1},${B1},${Math.min(1,.4*k)})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
     c.fillStyle=g;c.beginPath();c.arc(cx*w,cy*h,cr,0,TAU);c.fill();
     c.restore();return}
-  const cx=o.px*w,cy=o.py*h,hz=hzOf(o,h),n=5,cyc=2,maxR=Math.max(w,h)*.55;
+  const cx=o.px*w,cy=o.py*h,hz=hzOf(o,h),n=Math.max(1,Math.round(5*dn)),cyc=2,maxR=Math.max(w,h)*.55;
   const flat=(o.grid||o.horizon||o.bg==='horizon')?Math.min(.75,.15+Math.abs(cy-hz)/h*.9):1;
   c.translate(cx,cy);c.scale(1,flat);
   for(let i=0;i<n;i++){const t=(ph*cyc+i/n)%1,r=t*maxR,a=Math.pow(1-t,2)*.85*k;if(r<1)continue;
@@ -308,7 +308,7 @@ function drawRipples(c,w,h,ph,o){
   c.restore();
 }
 function drawSparks(c,w,h,ph,o){
-  const m=Math.min(w,h),n=Math.round(90*o.density),g0=Math.min(1.5,o.glow);c.save();c.globalCompositeOperation='lighter';
+  const m=Math.min(w,h),n=Math.min(200,Math.round(90*o.density)),g0=o.glow;c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<n;i++){const s=SPARKS[i],v=Math.max(0,Math.sin(TAU*(ph*s.k+s.p))),a=Math.min(1,v*v*v*g0);if(a<.02)continue;
     const x=s.x*w,y=s.y*h,r=m*.012*s.s*(.5+a);
     const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,250,235,${a})`);g.addColorStop(1,'rgba(255,250,235,0)');
