@@ -111,7 +111,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Black · Screen:</b> pure black with the light layers on top. Set the clip to Screen or Add in your editor: the black disappears and only the light stays.</li>
         <li><b>Horizon:</b> the Tron stage. A fine grid fades into the haze, and the horizon line has its own colour, always glowing like a sunrise. Pick Sunset, Sunrise, Rose, Ice, Neon or any colour.</li>
         <li><b>Drag the horizon</b> up or down on the preview: the floor and ceiling change perspective like a 3D stage. Every tile is a true square in perspective.</li>
-        <li><b>Ripples:</b> tap the chip to switch Off → Lake → Sonar. Lake: water-drop rings lying on the floor. Sonar: ghost circles pulse while their centre roams, each ring keeping the spot where it was born. Drag the crosshair anywhere to set the centre.</li>
+        <li><b>Ripples:</b> tap the chip to switch Off → Lake → Sonar → Pulse. Pulse: plain round circles from dead centre, draggable anywhere. Lake: water-drop rings lying on the floor. Sonar: ghost circles pulse while their centre roams, each ring keeping the spot where it was born. Drag the crosshair anywhere to set the centre.</li>
         <li><b>Rising sun:</b> the sun rises above the horizon and sets below it over one loop, and the line warms toward gold as it climbs.</li>
         <li><b>Layers:</b> rays, grid, horizon, ripples and sparkles, behind you or in front of you, with Glow and Density.</li>
         <li><b>Colours:</b> pick your own warm, cool, grid, ray and plate colours.</li>
@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v6</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v7</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -130,6 +130,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 <div id="badge">MADE BY OVI</div>
 <script src="lib/mp4-muxer.js"></script>
 <script src="lib/webm-muxer.js"></script>
+<script src="lib/fix-webm-duration.js"></script>
 <script>
 'use strict';
 const TAU=Math.PI*2;
@@ -263,6 +264,15 @@ function sonarCentre(o,q){return[o.px+.16*Math.sin(TAU*q),o.py+.1*Math.sin(TAU*2
 function drawRipples(c,w,h,ph,o){
   const[R1,G1,B1]=lineCol(o,ph),k=Math.min(1.8,o.glow),m=Math.min(w,h);
   c.save();c.globalCompositeOperation='lighter';
+  if(o.ripple==='pulse'){/* plain round pulse from a fixed centre, dead centre by default */
+    const n=5,cyc=2,maxR=Math.hypot(w,h)*.5,x=o.px*w,y=o.py*h;
+    for(let i=0;i<n;i++){const t=(ph*cyc+i/n)%1,r=t*maxR,a=Math.pow(1-t,1.8)*k;if(r<2)continue;
+      c.lineWidth=m*.02*(1-t*.5);c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.15)})`;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();
+      c.lineWidth=m*.005;c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.6)})`;c.stroke();
+      c.lineWidth=Math.max(1,m*.0018);c.strokeStyle=`rgba(255,250,235,${Math.min(1,a*.7)})`;c.stroke()}
+    const beat=.5+.5*Math.cos(TAU*ph*cyc),cr=m*.045*(1+beat*.5);
+    const g=c.createRadialGradient(x,y,0,x,y,cr);g.addColorStop(0,`rgba(255,250,235,${.55+.4*beat})`);g.addColorStop(.4,`rgba(${R1},${G1},${B1},${.45*k})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+    c.fillStyle=g;c.beginPath();c.arc(x,y,cr,0,TAU);c.fill();c.restore();return}
   if(o.ripple==='sonar'){
     const n=7,cyc=3,maxR=Math.max(w,h)*.6;
     for(let i=0;i<n;i++){const t=(ph*cyc+i/n)%1,born=((ph-t/cyc)%1+1)%1,[bx,by]=sonarCentre(o,born),r=t*maxR,a=Math.pow(1-t,1.6)*k;if(r<2)continue;
@@ -388,7 +398,7 @@ function build(){
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
     const g=el('div','chips c3 tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
-      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip(S.ripple==='sonar'?'Sonar':S.ripple==='lake'?'Lake ripples':'Ripples',!!S.ripple,()=>S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':false),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}));panel.append(g);
+      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip({sonar:'Sonar',lake:'Lake ripples',pulse:'Pulse'}[S.ripple]||'Ripples',!!S.ripple,()=>{S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':S.ripple==='sonar'?'pulse':false;if(S.ripple==='pulse'){S.px=.5;S.py=.5}}),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}));panel.append(g);
     panel.append(slider('GLOW',S.glow,.2,3,.05,v=>S.glow=v,pct),slider('DENSITY',S.density,.2,2.2,.05,v=>S.density=v,pct));
     const l=el('div','chips');[5,10,20,30].forEach(s=>l.append(chip(s+' s loop',S.loop===s,()=>S.loop=s)));panel.append(l);
   }else if(P==='COLOURS'){
@@ -466,31 +476,51 @@ function pickMime(){
   if(!window.MediaRecorder)return null;
   const mp4=['video/mp4;codecs=avc1.640033','video/mp4;codecs=avc1','video/mp4'],webm=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   return(S.bg==='alpha'?webm:[...mp4,...webm]).find(m=>MediaRecorder.isTypeSupported(m))||null}
+/* canvas -> limited-range BT.709 I420, the colour format every editor and phone gallery expects */
+let yuvBuf=null;
+function toI420(x,w,h,ts,du){
+  const d=x.getImageData(0,0,w,h).data,ys=w*h,cs=(w>>1)*(h>>1);
+  if(!yuvBuf||yuvBuf.length!==ys+cs*2)yuvBuf=new Uint8Array(ys+cs*2);
+  const Y=yuvBuf,U=ys,V=ys+cs;
+  for(let i=0,p=0;i<ys;i++,p+=4)Y[i]=(16+.1826*d[p]+.6142*d[p+1]+.062*d[p+2])|0;
+  const w2=w>>1;
+  for(let y=0;y<h>>1;y++)for(let xx=0;xx<w2;xx++){
+    const p0=((y*2)*w+xx*2)*4,p1=p0+w*4;
+    const r=(d[p0]+d[p0+4]+d[p1]+d[p1+4])/4,g=(d[p0+1]+d[p0+5]+d[p1+1]+d[p1+5])/4,b=(d[p0+2]+d[p0+6]+d[p1+2]+d[p1+6])/4,j=y*w2+xx;
+    Y[U+j]=(128-.1006*r-.3386*g+.4392*b)|0;Y[V+j]=(128+.4392*r-.3989*g-.0403*b)|0}
+  return new VideoFrame(Y,{format:'I420',codedWidth:w,codedHeight:h,timestamp:ts,duration:du,
+    colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}})}
+/* pick the H.264 level that fits the frame size and rate; High, then Main, then Baseline */
+function avcCodecs(w,h,fps){const mbs=Math.ceil(w/16)*Math.ceil(h/16),rate=mbs*fps;
+  const lv=mbs<=8192&&rate<=245760?'28':mbs<=8704&&rate<=522240?'2a':mbs<=36864&&rate<=983040?'33':'34';
+  return['avc1.6400'+lv,'avc1.4d00'+lv,'avc1.4200'+lv].map(c=>['mp4',c])}
 async function encodeLoop(){
   const{w,h}=dims(),fps=S.fps,N=Math.round(exportSeconds()*fps),alpha=S.bg==='alpha',o={...S};
   const bitrate=Math.min(Math.round(w*h*fps*.2),50e6);
-  const tries=alpha?[['webm','vp09.00.40.08']]:[['mp4','avc1.640034'],['mp4','avc1.640033'],['mp4','avc1.640028'],['webm','vp09.00.40.08']];
+  const tries=alpha?[['webm','vp09.00.40.08']]:[...avcCodecs(w,h,fps),['webm','vp09.00.40.08']];
   let pick=null;
-  for(const[box,codec]of tries){const cfg={codec,width:w,height:h,bitrate,framerate:fps,latencyMode:'quality',...(alpha?{alpha:'keep'}:{})};
+  for(const[box,codec]of tries){const cfg={codec,width:w,height:h,bitrate,framerate:fps,latencyMode:'quality',...(alpha?{alpha:'keep'}:{}),...(box==='mp4'?{avc:{format:'avc'}}:{})};
     try{if((await VideoEncoder.isConfigSupported(cfg)).supported){pick={box,cfg};break}}catch(e){}}
   if(!pick)return false;
   const M=pick.box==='mp4'?Mp4Muxer:WebMMuxer;
   const muxer=pick.box==='mp4'?new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:w,height:h,frameRate:fps},fastStart:'in-memory'})
     :new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'V_VP9',width:w,height:h,frameRate:fps,alpha}});
   let err=null;const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>err=e});enc.configure(pick.cfg);
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{alpha});
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{alpha,willReadFrequently:!alpha});
   const prog=document.getElementById('prog'),st=document.getElementById('status');st.textContent=`Rendering ${N} frames…`;
   await withFootagePaused(async()=>{
     for(let i=0;i<N;i++){
       if(err)throw err;
       await frameAt(x,w,h,i,N,fps,o);
-      const f=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),alpha:alpha?'keep':'discard'});
+      const ts=Math.round(i*1e6/fps),du=Math.round(1e6/fps);
+      const f=alpha?new VideoFrame(c,{timestamp:ts,duration:du,alpha:'keep'}):toI420(x,w,h,ts,du);
       enc.encode(f,{keyFrame:i%(fps*2)===0});f.close();
       while(enc.encodeQueueSize>4)await new Promise(r=>setTimeout(r,4));
       if(i%5===0){prog.style.width=(i/N*100)+'%';st.textContent=`Frame ${i+1} of ${N}`;await new Promise(r=>setTimeout(r,0))}
     }});
   await enc.flush();if(err)throw err;muxer.finalize();enc.close();
   download(new Blob([muxer.target.buffer],{type:'video/'+pick.box}),stamp(pick.box));
+  S.lastBox=pick.box;
   return true;
 }
 /* frame-exact transparent PNG sequence, zipped (store, no compression) */
@@ -523,7 +553,7 @@ async function recordLoop(){
     S.busy=true;build();let ok=false;
     try{ok=await encodeLoop()}catch(e){console.warn(e)}
     lock?.release?.();S.busy=false;
-    if(ok){build();document.getElementById('status').textContent='Saved. Frame-exact, ready for the timeline.';document.getElementById('prog').style.width='100%';return}
+    if(ok){build();document.getElementById('status').textContent=S.lastBox==='webm'&&S.bg!=='alpha'?'Saved as WebM: this phone could not make MP4 here. If your editor will not open it, export PNG FRAMES instead.':'Saved. Frame-exact, ready for the timeline.';document.getElementById('prog').style.width='100%';return}
   }
   const mime=pickMime();if(!mime)return;
   const{w,h}=dims(),c=document.createElement('canvas');c.width=w;c.height=h;
@@ -535,7 +565,9 @@ async function recordLoop(){
   render(x,w,h,0,o);
   const stream=c.captureStream(30),rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(Math.round(w*h*30*.12),60e6)}),chunks=[];
   rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  rec.onstop=()=>{download(new Blob(chunks,{type:mime.split(';')[0]}),stamp(mime.includes('mp4')?'mp4':'webm'));
+  rec.onstop=async()=>{let blob=new Blob(chunks,{type:mime.split(';')[0]});
+    if(mime.includes('webm')&&window.ysFixWebmDuration){try{blob=await ysFixWebmDuration(blob,P*1000,{logger:false})}catch(e){}}
+    download(blob,stamp(mime.includes('mp4')?'mp4':'webm'));
     c.remove();lock?.release?.();S.busy=false;build();const s=document.getElementById('status');if(s)s.textContent='Saved (real-time recording).'};
   rec.start(500);const start=performance.now();st.textContent='Recording in real time… keep the screen on.';
   (function f(){const t=(performance.now()-start)/1000;

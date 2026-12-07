@@ -13,7 +13,7 @@ Lava (your warm into your cool) · Tricolor (red, yellow, blue) · **Horizon** �
 
 **Drag the horizon** up or down on the preview: floor and ceiling change perspective like a 3D stage. **Rising sun** climbs above the line and sets below it over one loop, warming the line toward gold.
 
-**Ripples:** Lake (water-drop rings lying flat on the floor) or Sonar (ghost circles pulsing from a centre that roams while it pulses). Drag the centre anywhere on the preview.
+**Ripples:** Lake (water-drop rings lying flat on the floor), Sonar (ghost circles pulsing from a centre that roams while it pulses) or Pulse (plain round circles from dead centre). Drag the centre anywhere on the preview.
 
 The grid is true perspective: every tile is a square on the floor.
 
@@ -39,4 +39,6 @@ Everything renders on the device. Nothing is uploaded, and no text or watermark 
 ---
 Design by Ovi Demetrian · built with Claude
 
-Video muxing: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) and [webm-muxer](https://github.com/Vanilagy/webm-muxer) by Vanilagy, MIT license.
+MP4s are H.264 in standard BT.709 video range, the format editors and phone galleries expect.
+
+Video muxing: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) and [webm-muxer](https://github.com/Vanilagy/webm-muxer) by Vanilagy, and [fix-webm-duration](https://github.com/yusitnikov/fix-webm-duration) by Yury Sitnikov, all MIT license.
