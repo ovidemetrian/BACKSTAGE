@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v13</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v14</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -219,14 +219,21 @@ function drawGrid(c,w,h,ph,o){
     gx.strokeStyle=`rgba(${R1},${G1},${B1},${a.toFixed(3)})`;gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
     gx.strokeStyle=`rgba(${R1},${G1},${B1},${(a*.55).toFixed(3)})`;gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke()};
   const kmax=Math.ceil((w/2)/(f*sq))+4;
-  for(let j=-kmax;j<=kmax;j++){const X=j*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34)}
-  for(let n=0;n<600;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>Math.max(h,2*hz)+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2))}
+  for(let j=-kmax;j<=kmax;j++){const X=j*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.5)}
+  for(let n=0;n<600;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>Math.max(h,2*hz)+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.68,(y-hz)/deep*1.6))}
   /* the horizon swallows the far lines */
   const d=Math.min(deep,deep*.24+2);gx.globalCompositeOperation='destination-out';
   const dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
-  [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)')});
+  [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(.5,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)')});
   gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
-  c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);c.restore();
+  c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);
+  /* a faint mist of the grid colour where the lines are swallowed, so the horizon melts instead of leaving a dark seam */
+  const mist=c.createLinearGradient(0,hz-d,0,hz+d),ma=.16*Math.min(1,o.glow);
+  mist.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);mist.addColorStop(.5,`rgba(${R1},${G1},${B1},${ma})`);mist.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  c.globalCompositeOperation='screen';c.fillStyle=mist;c.fillRect(0,hz-d,w,d*2);
+  const n2=d*.14,core=c.createLinearGradient(0,hz-n2,0,hz+n2);
+  core.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);core.addColorStop(.5,`rgba(${R1},${G1},${B1},${ma*2.6})`);core.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+  c.fillStyle=core;c.fillRect(0,hz-n2,w,n2*2);c.restore();
 }
 /* horizon line colour of the moment: shifts toward gold as the sun climbs */
 function lineCol(o,ph){const H=hex(o.col.horizon);if(!o.sun)return H;const up=.5-.5*Math.cos(TAU*ph);return mix(H,[255,214,120],up*.55)}
@@ -236,12 +243,12 @@ function deskLine(c,w,h,o){
   const hz=hzOf(o,h),u=Math.min(w,h)/412;
   c.save();c.globalCompositeOperation='screen';
   /* each CSS box-shadow = solid spread + gaussian blur (sigma = blur/2), drawn as a soft vertical profile */
-  for(const[b,sp,R,G,B,A]of[[60,12,0,120,255,.22],[16,3,0,190,255,.6]]){
+  for(const[b,sp,R,G,B,A]of[[60,12,0,120,255,.12],[16,3,0,190,255,.32]]){
     const half=(1+sp)*u,sig=b*u/2,ext=half+sig*3,g=c.createLinearGradient(0,hz-ext,0,hz+ext);
     for(let i=0;i<=24;i++){const t=i/24,y=-ext+t*2*ext,dd=Math.max(0,Math.abs(y)-half),a=A*Math.exp(-dd*dd/(2*sig*sig));
       g.addColorStop(t,`rgba(${R},${G},${B},${a.toFixed(4)})`)}
     c.fillStyle=g;c.fillRect(0,hz-ext,w,ext*2)}
-  c.globalCompositeOperation='source-over';c.fillStyle='#8fe9ff';c.fillRect(0,hz-u,w,2*u);c.restore();
+  c.globalCompositeOperation='source-over';c.fillStyle='#b9f1ff';c.fillRect(0,hz-u*.8,w,1.6*u);c.restore();
 }
 /* the horizon line: its own colour, glowing edge to edge, breathing like a sunrise */
 function drawHorizon(c,w,h,ph,o){
@@ -381,7 +388,7 @@ function drawPreview(){
 })();
 /* page background: Ovi's lava stage */
 const bg=document.getElementById('bgfx'),bx=bg.getContext('2d');
-const BGO={bg:'horizon',rays:false,spark:false,grid:true,horizon:false,glow:.9,density:.6,hy:.5,get col(){return S.col}};
+const BGO={bg:'horizon',rays:false,spark:false,grid:true,horizon:true,glow:.9,density:.6,hy:.5,get col(){return{...S.col,horizon:'#8fe9ff'}}};
 function drawBg(){const W=Math.ceil(innerWidth/2),H=Math.ceil(innerHeight/2);if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}
   const t=(performance.now()/1000/30)%1;drawBase(bx,W,H,t,BGO);drawLayers(bx,W,H,t,BGO)}
 let last=0;
@@ -403,10 +410,10 @@ function build(){
   const P=PAGES[S.page];
   if(P==='LOOK'){
     panel.append(el('div','label','BACKGROUND'));const g=el('div','chips');
-    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.grid=true;S.horizon=S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20}},sw())));panel.append(g);
+    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.grid=S.horizon=true;S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20;S.col.horizon='#8fe9ff';S.col.grid='#00c8ff';S.glow=1;S.hy=.5}},sw())));panel.append(g);
     panel.append(el('div','hint',{green:'Chroma plate: layers switched off for a clean key. Turn them back on under LAYERS if you want them.',blue:'Chroma plate: layers switched off for a clean key.',
       alpha:'Transparent: only the layers (and your footage) are drawn, ready to stack over other video.',
-      horizon:'The Tron stage: just the grid, drifting forward forever, very slowly. Add the glowing line, sun or sparkles under LAYERS. Drag the arrows to move the horizon.',
+      horizon:'The Director\'s Desk stage: the grid rolling in forever with the Desk horizon line. Line off, sun or sparkles under LAYERS. Drag the arrows to move the horizon.',
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
     const g=el('div','chips c3 tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
