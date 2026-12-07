@@ -13,7 +13,9 @@ Lava (your warm into your cool) · Tricolor (red, yellow, blue) · **Horizon** �
 
 **Drag the horizon** up or down on the preview: floor and ceiling change perspective like a 3D stage. **Rising sun** climbs above the line and sets below it over one loop, warming the line toward gold.
 
-**Ripples:** water-drop rings pulse from a centre you drag anywhere on the preview, lying flat like a lake on the floor.
+**Ripples:** Lake (water-drop rings lying flat on the floor) or Sonar (ghost circles pulsing from a centre that roams while it pulses). Drag the centre anywhere on the preview.
+
+The grid is true perspective: every tile is a square on the floor.
 
 ## Layers
 Rays · Grid · Horizon · Ripples · Sparkles, behind you or in front of you, with Glow and Density controls.

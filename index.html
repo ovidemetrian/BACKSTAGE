@@ -110,8 +110,8 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Looks:</b> Lava, Tricolor, Horizon, Aurora, Black · Screen, Green plate, Blue plate, Transparent.</li>
         <li><b>Black · Screen:</b> pure black with the light layers on top. Set the clip to Screen or Add in your editor: the black disappears and only the light stays.</li>
         <li><b>Horizon:</b> the Tron stage. A fine grid fades into the haze, and the horizon line has its own colour, always glowing like a sunrise. Pick Sunset, Sunrise, Rose, Ice, Neon or any colour.</li>
-        <li><b>Drag the horizon</b> up or down on the preview: the floor and ceiling change perspective like a 3D stage.</li>
-        <li><b>Ripples:</b> water-drop rings pulse from a centre you drag anywhere on the preview, flattened like a lake surface near the horizon.</li>
+        <li><b>Drag the horizon</b> up or down on the preview: the floor and ceiling change perspective like a 3D stage. Every tile is a true square in perspective.</li>
+        <li><b>Ripples:</b> tap the chip to switch Off → Lake → Sonar. Lake: water-drop rings lying on the floor. Sonar: ghost circles pulse while their centre roams, each ring keeping the spot where it was born. Drag the crosshair anywhere to set the centre.</li>
         <li><b>Rising sun:</b> the sun rises above the horizon and sets below it over one loop, and the line warms toward gold as it climbs.</li>
         <li><b>Layers:</b> rays, grid, horizon, ripples and sparkles, behind you or in front of you, with Glow and Density.</li>
         <li><b>Colours:</b> pick your own warm, cool, grid, ray and plate colours.</li>
@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v5</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v6</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -137,7 +137,7 @@ const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#46c8eb',horizon:'#ff6a1a',ra
 const S={bg:'lava',rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
 const KEEP=['bg','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
-try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black'}catch(e){}
+try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if(S.ripple===true)S.ripple='lake'}catch(e){}
 function remember(){try{const m={};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
 const F={el:null,kind:null,name:'',key:'green',strength:.5,soft:.35,scale:.8,x:.5,y:.55};
@@ -207,20 +207,23 @@ function drawRays(c,w,h,ph,o){
 /* each target canvas gets its own grid scratch canvas */
 function scratch(c,w,h){let g=c.__g;if(!g){g=c.__g=document.createElement('canvas');g.__x=g.getContext('2d')}if(g.width!==w||g.height!==h){g.width=w;g.height=h}return g}
 function hzOf(o,h){return h*Math.min(.97,Math.max(.03,o.hy??.5))}
+/* true-perspective floor and ceiling: every tile is a square on the plane, square on screen at the near edge */
 function drawGrid(c,w,h,ph,o){
   const gc=scratch(c,w,h),gx=gc.__x;
   gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);
-  const hz=hzOf(o,h),vp=w/2,lw=Math.max(1,Math.max(w,h)/1600),[R1,G1,B1]=hex(o.col.grid),k=Math.min(1.8,o.glow),f=(ph*2)%1,u=Math.max(w,h);
+  const hz=hzOf(o,h),vp=w/2,lw=Math.max(1,Math.max(w,h)/1600),[R1,G1,B1]=hex(o.col.grid),k=Math.min(1.8,o.glow);
+  const F=h*.5,T=.2,move=(ph*2)%1,far=Math.max(w,h)*1.3;   /* F focal (camera height 1), T tile size */
   gx.globalCompositeOperation='lighter';gx.lineWidth=lw;
   for(const dir of[1,-1]){
     const room=dir>0?h-hz:hz;if(room<2)continue;
-    for(let d=0;d<90;d++){const z=.6+(d+1-f)*.25,y=hz+dir*(u*.3)/z;if(dir>0?y>h+2:y<-2)continue;
-      gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.85,(.06+.6/z)*k)})`;gx.beginPath();gx.moveTo(0,y);gx.lineTo(w,y);gx.stroke()}
-    gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.8,.32*k)})`;
-    for(let i=-30;i<=30;i++){gx.beginPath();gx.moveTo(vp,hz);gx.lineTo(vp+i*u*.18,hz+dir*u*1.2);gx.stroke()}
+    for(let n=0;n<260;n++){const Z=(n+1-move)*T;if(Z<=.02)continue;const off=F/Z;if(off>room+2)continue;if(off<h*.008)break;
+      const y=hz+dir*off;gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.85,(.05+.5/Math.sqrt(Z*4))*k)})`;
+      gx.beginPath();gx.moveTo(0,y);gx.lineTo(w,y);gx.stroke()}
+    const jmax=Math.ceil(w/(F*T))+2;gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.8,.36*k)})`;
+    for(let j=-jmax;j<=jmax;j++){const X=j*T;gx.beginPath();gx.moveTo(vp,hz);gx.lineTo(vp+far*X,hz+dir*far);gx.stroke()}
   }
   gx.globalCompositeOperation='destination-out';
-  const fd=h*.09,fo=gx.createLinearGradient(0,hz-fd,0,hz+fd);
+  const fd=h*.08,fo=gx.createLinearGradient(0,hz-fd,0,hz+fd);
   fo.addColorStop(0,'rgba(0,0,0,0)');fo.addColorStop(.5,'rgba(0,0,0,.92)');fo.addColorStop(1,'rgba(0,0,0,0)');
   gx.fillStyle=fo;gx.fillRect(0,hz-fd,w,fd*2);
   c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);
@@ -255,17 +258,30 @@ function drawHorizon(c,w,h,ph,o){
   c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,250,235,${Math.min(.9,.6*p)})`;c.fillRect(0,hz-lw*.35,w,lw*.7);
   c.restore();
 }
-/* water-drop ripples from a centre you can drag anywhere; flattened like a lake near the horizon */
+/* ripples: 'lake' = water-drop rings lying on the floor; 'sonar' = ghost circles from a centre that roams while it pulses */
+function sonarCentre(o,q){return[o.px+.16*Math.sin(TAU*q),o.py+.1*Math.sin(TAU*2*q+.6)]}
 function drawRipples(c,w,h,ph,o){
-  const cx=o.px*w,cy=o.py*h,hz=hzOf(o,h),[R1,G1,B1]=lineCol(o,ph),k=Math.min(1.8,o.glow),n=5,cyc=2,maxR=Math.max(w,h)*.55;
+  const[R1,G1,B1]=lineCol(o,ph),k=Math.min(1.8,o.glow),m=Math.min(w,h);
+  c.save();c.globalCompositeOperation='lighter';
+  if(o.ripple==='sonar'){
+    const n=7,cyc=3,maxR=Math.max(w,h)*.6;
+    for(let i=0;i<n;i++){const t=(ph*cyc+i/n)%1,born=((ph-t/cyc)%1+1)%1,[bx,by]=sonarCentre(o,born),r=t*maxR,a=Math.pow(1-t,1.6)*k;if(r<2)continue;
+      const x=bx*w,y=by*h;
+      c.lineWidth=m*.03*(1-t*.5);c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.12)})`;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();
+      c.lineWidth=m*.008;c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a*.35)})`;c.stroke();
+      c.lineWidth=Math.max(1,m*.002);c.strokeStyle=`rgba(255,250,235,${Math.min(1,a*.5)})`;c.stroke()}
+    const[cx,cy]=sonarCentre(o,ph),beat=.5+.5*Math.cos(TAU*ph*cyc),cr=m*.05*(1+beat*.4);
+    const g=c.createRadialGradient(cx*w,cy*h,0,cx*w,cy*h,cr);g.addColorStop(0,`rgba(255,250,235,${.5+.4*beat})`);g.addColorStop(.4,`rgba(${R1},${G1},${B1},${.4*k})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
+    c.fillStyle=g;c.beginPath();c.arc(cx*w,cy*h,cr,0,TAU);c.fill();
+    c.restore();return}
+  const cx=o.px*w,cy=o.py*h,hz=hzOf(o,h),n=5,cyc=2,maxR=Math.max(w,h)*.55;
   const flat=(o.grid||o.horizon||o.bg==='horizon')?Math.min(.75,.15+Math.abs(cy-hz)/h*.9):1;
-  c.save();c.globalCompositeOperation='lighter';c.translate(cx,cy);c.scale(1,flat);
+  c.translate(cx,cy);c.scale(1,flat);
   for(let i=0;i<n;i++){const t=(ph*cyc+i/n)%1,r=t*maxR,a=Math.pow(1-t,2)*.85*k;if(r<1)continue;
-    c.lineWidth=Math.max(1.5,Math.min(w,h)*(.006*(1-t)+.002))/flat;
+    c.lineWidth=Math.max(1.5,m*(.006*(1-t)+.002))/flat;
     c.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(1,a)})`;c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();
     c.lineWidth/=3;c.strokeStyle=`rgba(255,250,235,${Math.min(1,a*.8)})`;c.stroke()}
-  /* the drop itself */
-  const d=(ph*cyc)%1,drop=Math.max(0,1-d*6),dr=Math.min(w,h)*.03;
+  const d=(ph*cyc)%1,drop=Math.max(0,1-d*6),dr=m*.03;
   if(drop>0){const g=c.createRadialGradient(0,0,0,0,0,dr*(1+d*8));g.addColorStop(0,`rgba(255,250,235,${drop})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);c.fillStyle=g;c.beginPath();c.arc(0,0,dr*(1+d*8),0,TAU);c.fill()}
   c.restore();
 }
@@ -372,7 +388,7 @@ function build(){
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
     const g=el('div','chips c3 tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
-      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip('Ripples',S.ripple,()=>S.ripple=!S.ripple),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}));panel.append(g);
+      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip(S.ripple==='sonar'?'Sonar':S.ripple==='lake'?'Lake ripples':'Ripples',!!S.ripple,()=>S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':false),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}));panel.append(g);
     panel.append(slider('GLOW',S.glow,.2,3,.05,v=>S.glow=v,pct),slider('DENSITY',S.density,.2,2.2,.05,v=>S.density=v,pct));
     const l=el('div','chips');[5,10,20,30].forEach(s=>l.append(chip(s+' s loop',S.loop===s,()=>S.loop=s)));panel.append(l);
   }else if(P==='COLOURS'){
