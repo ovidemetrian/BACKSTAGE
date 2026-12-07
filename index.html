@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v20</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v21</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -551,8 +551,8 @@ function pickMime(){
   return(S.bg==='alpha'?webm:[...mp4,...webm]).find(m=>MediaRecorder.isTypeSupported(m))||null}
 /* canvas -> limited-range BT.709 I420, the colour format every editor and phone gallery expects */
 let yuvBuf=null;
-function toI420(x,w,h,ts,du){
-  const d=x.getImageData(0,0,w,h).data,ys=w*h,cs=(w>>1)*(h>>1);
+function toI420(x,w,h,ts,du,px){
+  const d=px||x.getImageData(0,0,w,h).data,ys=w*h,cs=(w>>1)*(h>>1);
   if(!yuvBuf||yuvBuf.length!==ys+cs*2)yuvBuf=new Uint8Array(ys+cs*2);
   const Y=yuvBuf,U=ys,V=ys+cs;
   for(let i=0,p=0;i<ys;i++,p+=4)Y[i]=(16+.1826*d[p]+.6142*d[p+1]+.062*d[p+2])|0;
@@ -567,8 +567,53 @@ function toI420(x,w,h,ts,du){
 function avcCodecs(w,h,fps){const mbs=Math.ceil(w/16)*Math.ceil(h/16),rate=mbs*fps;
   const lv=mbs<=8192&&rate<=245760?'28':mbs<=8704&&rate<=522240?'2a':mbs<=36864&&rate<=983040?'33':'34';
   return['avc1.6400'+lv,'avc1.4d00'+lv,'avc1.4200'+lv].map(c=>['mp4',c])}
+/* the transparency as its own picture: alpha in the luma, grey chroma (WebM keeps it as a second VP9/VP8 picture) */
+let aBuf=null;
+function alphaI420(d,w,h,ts,du){const ys=w*h,cs=(w>>1)*(h>>1);
+  if(!aBuf||aBuf.length!==ys+cs*2){aBuf=new Uint8Array(ys+cs*2);aBuf.fill(128,ys)}
+  for(let i=0,p=3;i<ys;i++,p+=4)aBuf[i]=d[p];
+  return new VideoFrame(aBuf,{format:'I420',codedWidth:w,codedHeight:h,timestamp:ts,duration:du,
+    colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:true}})}
+/* Transparent video, frame-exact, on any phone: two ordinary encoders (colour + alpha) instead of one alpha encoder
+   that phones do not have, muxed into one WebM with the alpha in BlockAdditions. No real-time recording, no blocks. */
+async function encodeAlphaLoop(w,h,fps,N,o){
+  const bitrate=Math.min(Math.round(w*h*fps*.25),50e6);
+  let pick=null;
+  for(const[codec,mk]of[['vp09.00.40.08','V_VP9'],['vp8','V_VP8']]){const cfg={codec,width:w,height:h,bitrate,framerate:fps,latencyMode:'quality'};
+    try{if((await VideoEncoder.isConfigSupported(cfg)).supported){pick={cfg,mk};break}}catch(e){}}
+  if(!pick)return false;
+  const muxer=new WebMMuxer.Muxer({target:new WebMMuxer.ArrayBufferTarget(),video:{codec:pick.mk,width:w,height:h,frameRate:fps,alpha:true}});
+  const col=new Map(),alp=new Map();let next=0,err=null,cfgMeta=null;
+  const pump=()=>{while(col.has(next)&&alp.has(next)){const c=col.get(next),a=alp.get(next);col.delete(next);alp.delete(next);
+      const meta={alphaSideData:a.data};if(next===0&&cfgMeta)Object.assign(meta,cfgMeta);
+      muxer.addVideoChunkRaw(c.data,c.type,c.ts,meta);next++}};
+  const grab=(map,isCol)=>(ch,m)=>{const u=new Uint8Array(ch.byteLength);ch.copyTo(u);
+    if(isCol&&m&&m.decoderConfig&&!cfgMeta)cfgMeta={decoderConfig:m.decoderConfig};
+    map.set(Math.round(ch.timestamp*fps/1e6),{data:u,type:ch.type,ts:ch.timestamp});pump()};
+  const ec=new VideoEncoder({output:grab(col,true),error:e=>err=e}),ea=new VideoEncoder({output:grab(alp,false),error:e=>err=e});
+  ec.configure(pick.cfg);ea.configure(pick.cfg);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+  const prog=document.getElementById('prog'),st=document.getElementById('status');st.textContent=`Rendering ${N} frames…`;
+  await withFootagePaused(async()=>{
+    for(let i=0;i<N;i++){
+      if(err)throw err;
+      x.clearRect(0,0,w,h);await frameAt(x,w,h,i,N,fps,o);
+      const d=x.getImageData(0,0,w,h).data,ts=Math.round(i*1e6/fps),du=Math.round(1e6/fps),key=i%(fps*2)===0;
+      const fc=toI420(x,w,h,ts,du,d);ec.encode(fc,{keyFrame:key});fc.close();
+      const fa=alphaI420(d,w,h,ts,du);ea.encode(fa,{keyFrame:key});fa.close();
+      while(ec.encodeQueueSize>3||ea.encodeQueueSize>3)await new Promise(r=>setTimeout(r,4));
+      if(i%5===0){prog.style.width=(i/N*100)+'%';st.textContent=`Frame ${i+1} of ${N}`;await new Promise(r=>setTimeout(r,0))}
+    }});
+  await ec.flush();await ea.flush();if(err)throw err;pump();
+  if(next!==N)throw new Error('alpha mux incomplete '+next+'/'+N);
+  muxer.finalize();ec.close();ea.close();
+  download(new Blob([muxer.target.buffer],{type:'video/webm'}),stamp('webm'));
+  S.lastBox='webm';
+  return true;
+}
 async function encodeLoop(){
   const{w,h}=dims(),fps=S.fps,N=Math.round(exportSeconds()*fps),alpha=S.bg==='alpha',o={...S};
+  if(alpha)return encodeAlphaLoop(w,h,fps,N,o);
   const bitrate=Math.min(Math.round(w*h*fps*.2),50e6);
   const tries=alpha?[['webm','vp09.00.40.08']]:[...avcCodecs(w,h,fps),['webm','vp09.00.40.08']];
   let pick=null;
@@ -626,8 +671,9 @@ async function recordLoop(){
     S.busy=true;build();let ok=false;
     try{ok=await encodeLoop()}catch(e){console.warn(e)}
     lock?.release?.();S.busy=false;
-    if(ok){build();document.getElementById('status').textContent=S.lastBox==='webm'&&S.bg!=='alpha'?'Saved as WebM: this phone could not make MP4 here. If your editor will not open it, export PNG FRAMES instead.':'Saved. Frame-exact, ready for the timeline.';document.getElementById('prog').style.width='100%';return}
+    if(ok){build();document.getElementById('status').textContent=S.lastBox==='webm'&&S.bg!=='alpha'?'Saved as WebM: this phone could not make MP4 here. If your editor will not open it, export PNG FRAMES instead.':(S.bg==='alpha'?'Saved transparent WebM (VP9 + alpha). Frame-exact, ready for the timeline.':'Saved. Frame-exact, ready for the timeline.');document.getElementById('prog').style.width='100%';return}
   }
+  if(S.bg==='alpha'){build();const s=document.getElementById('status');if(s)s.textContent='This browser cannot make transparent video. Use PNG FRAMES: same layer, frame-exact.';return}
   const mime=pickMime();if(!mime)return;
   const{w,h}=dims(),c=document.createElement('canvas');c.width=w;c.height=h;
   c.style.cssText='position:fixed;left:-99999px;top:0';document.body.append(c);
