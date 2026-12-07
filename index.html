@@ -91,7 +91,6 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 </style>
 </head>
 <body>
-<canvas id="bgfx"></canvas>
 <div class="wrap">
   <div class="stage" id="stage">
     <div class="head"><div class="title">BACKSTAGE</div><div class="pagename" id="pagename">LOOK</div></div>
@@ -121,13 +120,14 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v15</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v16</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
 </div>
 <input type="file" id="file" accept="video/*,image/*" hidden>
 <div id="badge">MADE BY OVI</div>
+<script src="desk-bg.js"></script>
 <script src="lib/mp4-muxer.js"></script>
 <script src="lib/webm-muxer.js"></script>
 <script src="lib/fix-webm-duration.js"></script>
@@ -387,12 +387,12 @@ function drawPreview(){
  const end=()=>{if(drag){drag=null;remember()}};pv.addEventListener('pointerup',end);pv.addEventListener('pointercancel',end);
 })();
 /* page background: Ovi's lava stage */
-const bg=document.getElementById('bgfx'),bx=bg.getContext('2d');
+const bg=null,bx=null;
 const BGO={bg:'horizon',rays:false,spark:false,grid:true,horizon:true,glow:.9,density:.6,hy:.5,get col(){return{...S.col,horizon:'#8fe9ff'}}};
 function drawBg(){const W=Math.ceil(innerWidth/2),H=Math.ceil(innerHeight/2);if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}
   const t=(performance.now()/1000/30)%1;drawBase(bx,W,H,t,BGO);drawLayers(bx,W,H,t,BGO)}
 let last=0;
-function tick(ts){if(ts-last>30){last=ts;if(!S.busy){drawBg();drawPreview()}}requestAnimationFrame(tick)}
+function tick(ts){if(ts-last>30){last=ts;if(!S.busy)drawPreview()}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 
 /* ---------- pages ---------- */
