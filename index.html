@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v9</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v10</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -208,30 +208,31 @@ function drawRays(c,w,h,ph,o){
 /* each target canvas gets its own grid scratch canvas */
 function scratch(c,w,h){let g=c.__g;if(!g){g=c.__g=document.createElement('canvas');g.__x=g.getContext('2d')}if(g.width!==w||g.height!==h){g.width=w;g.height=h}return g}
 function hzOf(o,h){return h*Math.min(.97,Math.max(.03,o.hy??.5))}
-/* true-perspective floor and ceiling: every tile is a square on the plane, square on screen at the near edge */
+/* true-perspective floor and ceiling, modelled on the Director's Desk splash:
+   square tiles, clearly visible teal lines, lines fade out before the vanishing point, soft glow at the horizon */
 function drawGrid(c,w,h,ph,o){
-  const gc=scratch(c,w,h),gx=gc.__x;
-  gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);
-  const hz=hzOf(o,h),vp=w/2,lw=Math.max(1,Math.max(w,h)/1600),[R1,G1,B1]=hex(o.col.grid),k=Math.min(1.8,o.glow);
-  const F=h*.5,T=.2,move=ph%1,far=Math.max(w,h)*1.3;   /* F focal (camera height 1), T tile size */
-  gx.globalCompositeOperation='lighter';gx.lineWidth=lw;
+  const hz=hzOf(o,h),vp=w/2,lw=Math.max(1,Math.min(w,h)/700),[R1,G1,B1]=hex(o.col.grid),k=Math.min(2,o.glow);
+  const F=h*.5,T=.2,move=ph%1,fadeH=h*.11,base=Math.min(.95,.5*k);
+  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  c.save();c.globalCompositeOperation='lighter';c.lineWidth=lw;
   for(const dir of[1,-1]){
     const room=dir>0?h-hz:hz;if(room<2)continue;
-    for(let n=0;n<260;n++){const Z=(n+1-move)*T;if(Z<=.02)continue;const off=F/Z;if(off>room+2)continue;if(off<h*.008)break;
-      const y=hz+dir*off,near=Math.min(1,Math.pow(off/(h*.12),1.4));gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.85,(.05+.5/Math.sqrt(Z*4))*k*near)})`;
-      gx.beginPath();gx.moveTo(0,y);gx.lineTo(w,y);gx.stroke()}
-    const jmax=Math.ceil(w/(F*T))+2;gx.strokeStyle=`rgba(${R1},${G1},${B1},${Math.min(.8,.36*k)})`;
-    for(let j=-jmax;j<=jmax;j++){const X=j*T;gx.beginPath();gx.moveTo(vp,hz);gx.lineTo(vp+far*X,hz+dir*far);gx.stroke()}
+    /* rows: square tiles in perspective, fading as they crowd into the horizon */
+    for(let n=0;n<400;n++){const Z=(n+1-move)*T;if(Z<=.02)continue;const off=F/Z;if(off>room+2)continue;if(off<h*.004)break;
+      const gap=off*off*T/F;if(gap<lw*1.6)break;const a=base*sm((gap-lw*1.6)/(lw*6));if(a<.01)continue;
+      c.strokeStyle=`rgba(${R1},${G1},${B1},${a})`;c.beginPath();c.moveTo(0,hz+dir*off);c.lineTo(w,hz+dir*off);c.stroke()}
+    /* columns: one per tile edge, each fading out before it reaches the vanishing point */
+    const len=room+2,jmax=Math.ceil((w/2)/(T*room))+2;
+    for(let j=-jmax;j<=jmax;j++){const ex=vp+j*T*len,ey=hz+dir*len;
+      const g=c.createLinearGradient(vp,hz,ex,ey),f0=Math.min(.9,fadeH/len);
+      g.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);g.addColorStop(f0,`rgba(${R1},${G1},${B1},${base*.6})`);g.addColorStop(Math.min(1,f0*2),`rgba(${R1},${G1},${B1},${base})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},${base})`);
+      c.strokeStyle=g;c.beginPath();c.moveTo(vp,hz);c.lineTo(ex,ey);c.stroke()}
   }
-  gx.globalCompositeOperation='destination-out';
-  const fd=h*.07,fo=gx.createLinearGradient(0,hz-fd,0,hz+fd);
-  fo.addColorStop(0,'rgba(0,0,0,0)');fo.addColorStop(.3,'rgba(0,0,0,.35)');fo.addColorStop(.5,'rgba(0,0,0,.9)');fo.addColorStop(.7,'rgba(0,0,0,.35)');fo.addColorStop(1,'rgba(0,0,0,0)');
-  gx.fillStyle=fo;gx.fillRect(0,hz-fd,w,fd*2);
-  c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);
-  /* soft haze: never brighter than this, whatever the Glow (Glow brightens lines only) */
-  const hd=h*.09,hzg=c.createLinearGradient(0,hz-hd,0,hz+hd),ha=.2*Math.min(1,o.glow);
+  /* soft glow where the floor meets the ceiling */
+  const hd=h*.12,hzg=c.createLinearGradient(0,hz-hd,0,hz+hd),ha=.3*Math.min(1,o.glow);
   hzg.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);hzg.addColorStop(.5,`rgba(${R1},${G1},${B1},${ha})`);hzg.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
-  c.globalCompositeOperation='screen';c.fillStyle=hzg;c.fillRect(0,hz-hd,w,hd*2);c.restore();
+  c.globalCompositeOperation='screen';c.fillStyle=hzg;c.fillRect(0,hz-hd,w,hd*2);
+  c.restore();
 }
 /* horizon line colour of the moment: shifts toward gold as the sun climbs */
 function lineCol(o,ph){const H=hex(o.col.horizon);if(!o.sun)return H;const up=.5-.5*Math.cos(TAU*ph);return mix(H,[255,214,120],up*.55)}
