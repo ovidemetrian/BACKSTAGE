@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v16</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v17</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -347,7 +347,36 @@ function drawFootage(c,w,h){
     kx.putImageData(im,0,0)}
   c.save();c.globalCompositeOperation='source-over';c.drawImage(kc,r[0],r[1],r[2],r[3]);c.restore();
 }
-function render(c,w,h,ph,o){drawBase(c,w,h,ph,o);if(!o.front)drawLayers(c,w,h,ph,o);drawFootage(c,w,h);if(o.front)drawLayers(c,w,h,ph,o)}
+/* The Horizon look IS the Director's Desk scene (directors-desk/showcase.js), drawn with the Desk's own values,
+   whatever colours or glow were saved: backdrop gradient, grid() (91 px tiles at phone scale, cyan #00c8ff, ceiling mirrored at 55%),
+   the far lines swallowed in black, the .hz line #8fe9ff with its two box-shadow glows, and the 25% dim over everything. */
+function deskScene(c,w,h,ph,o){
+  const s=Math.min(w,h)/412,hz=Math.round(hzOf(o,h)),cx=w/2,deep=h-hz;
+  const bgG=c.createLinearGradient(0,0,0,h);bgG.addColorStop(0,'#000');bgG.addColorStop(.58,'#02040c');bgG.addColorStop(1,'#000');
+  c.save();c.globalCompositeOperation='source-over';c.fillStyle=bgG;c.fillRect(0,0,w,h);
+  if(deep>=8){
+    const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s/deep,tiles=Math.max(1,Math.round((o.loop||10)/2.6)),mv=(ph*tiles)%1;
+    gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s;
+    const line=(x1,y1,x2,y2,a)=>{gx.strokeStyle='rgba(0,200,255,'+a.toFixed(3)+')';gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
+      gx.strokeStyle='rgba(0,200,255,'+(a*.55).toFixed(3)+')';gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke();};
+    for(let k=-160;k<=160;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
+    for(let n=0;n<3000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
+    const d=Math.min(deep,110*s),dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
+    [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');});
+    gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
+    c.drawImage(gc,0,0);
+  }
+  /* .hz: 2px #8fe9ff, box-shadow 0 0 16px 3px rgba(0,190,255,.6), 0 0 60px 12px rgba(0,120,255,.22) */
+  for(const[b,sp,R,G,B,A]of[[60,12,0,120,255,.22],[16,3,0,190,255,.6]]){
+    const half=(1+sp)*s,sig=Math.max(.5,b*s/2),ext=half+sig*3.2,g=c.createLinearGradient(0,hz-ext,0,hz+ext),k=Math.SQRT2*sig;
+    for(let i=0;i<=40;i++){const t=i/40,y=-ext+t*2*ext,a=A*.5*(erf((y+half)/k)-erf((y-half)/k));g.addColorStop(t,`rgba(${R},${G},${B},${Math.max(0,a).toFixed(4)})`)}
+    c.fillStyle=g;c.fillRect(0,hz-ext,w,ext*2)}
+  c.fillStyle='#8fe9ff';c.fillRect(0,hz-s,w,2*s);
+  c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,w,h);c.restore();
+}
+function render(c,w,h,ph,o){
+  if(o.bg==='horizon'){deskScene(c,w,h,ph,o);o={...o,grid:false,horizon:false,rays:false,sun:false}}else drawBase(c,w,h,ph,o);
+  if(!o.front)drawLayers(c,w,h,ph,o);drawFootage(c,w,h);if(o.front)drawLayers(c,w,h,ph,o)}
 
 /* ---------- preview ---------- */
 const pv=document.getElementById('pv'),pc=document.getElementById('prev'),px=pc.getContext('2d');
@@ -413,7 +442,7 @@ function build(){
     LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.grid=S.horizon=true;S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20;S.col.horizon='#8fe9ff';S.col.grid='#00c8ff';S.glow=1;S.hy=.5}},sw())));panel.append(g);
     panel.append(el('div','hint',{green:'Chroma plate: layers switched off for a clean key. Turn them back on under LAYERS if you want them.',blue:'Chroma plate: layers switched off for a clean key.',
       alpha:'Transparent: only the layers (and your footage) are drawn, ready to stack over other video.',
-      horizon:'The Director\'s Desk stage: the grid rolling in forever with the Desk horizon line. Line off, sun or sparkles under LAYERS. Drag the arrows to move the horizon.',
+      horizon:'The Director\'s Desk scene, drawn with the Desk\'s own code and colours. Sparkles, ripples and footage can go on top. Drag the arrows to move the horizon.',
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
     const g=el('div','chips c3 tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
