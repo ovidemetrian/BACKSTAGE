@@ -11,11 +11,15 @@ Lava (your warm into your cool) · Tricolor (red, yellow, blue) · **Horizon** �
 
 **Horizon** is the Tron stage: a fine grid fading into the haze, with the horizon line in its own colour, always glowing like a sunrise (Sunset, Sunrise, Rose, Ice, Neon or any colour).
 
+**Drag the horizon** up or down on the preview: floor and ceiling change perspective like a 3D stage. **Rising sun** climbs above the line and sets below it over one loop, warming the line toward gold.
+
+**Ripples:** water-drop rings pulse from a centre you drag anywhere on the preview, lying flat like a lake on the floor.
+
 ## Layers
-Rays · Grid · Horizon · Sparkles, behind you or in front of you, with Glow and Density controls.
+Rays · Grid · Horizon · Ripples · Sparkles, behind you or in front of you, with Glow and Density controls.
 
 ## Colours
-Pick your own warm, cool, grid, ray and plate colours.
+Pick your own warm, cool, grid, horizon, ray and plate colours, with one-tap presets for the line (Sunset, Sunrise, Rose, Ice, Neon) and the grid (Cyan, Amber, Magenta, Lime, White).
 
 ## Footage
 Load a video or photo, key out green, blue or black (Strength, Softness), set the size, and drag yourself into place on the preview. Export the loop length or the whole clip. Exports are silent: keep the clip's sound in your editor.
