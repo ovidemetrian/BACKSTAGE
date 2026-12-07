@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v11</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v12</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -134,7 +134,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 <script>
 'use strict';
 const TAU=Math.PI*2;
-const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#46c8eb',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
+const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
 const S={bg:'lava',rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
 const KEEP=['bg','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
@@ -177,8 +177,7 @@ function drawBase(c,w,h,ph,o){
   if(bg==='green'){c.fillStyle=o.col.plate;c.fillRect(0,0,w,h);return}
   if(bg==='blue'){c.fillStyle='#0047bb';c.fillRect(0,0,w,h);return}
   if(bg==='black'){c.fillStyle='#000';c.fillRect(0,0,w,h);return}
-  if(bg==='horizon'){const[R1,G1,B1]=hex(o.col.grid),g=c.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,'#000');g.addColorStop(Math.min(.98,Math.max(.02,o.hy??.5)),`rgb(${R1*.08|0},${G1*.08|0},${B1*.08|0})`);g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,w,h);return}
+  if(bg==='horizon'){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#000');g.addColorStop(.58,'#02040c');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,w,h);return}
   if(bg==='lava'){
     const W=hex(o.col.warm),C=hex(o.col.cool),M=shade(mix(W,C,.5),.65);
     const g=c.createLinearGradient(0,0,w,0);
@@ -208,31 +207,26 @@ function drawRays(c,w,h,ph,o){
 /* each target canvas gets its own grid scratch canvas */
 function scratch(c,w,h){let g=c.__g;if(!g){g=c.__g=document.createElement('canvas');g.__x=g.getContext('2d')}if(g.width!==w||g.height!==h){g.width=w;g.height=h}return g}
 function hzOf(o,h){return h*Math.min(.97,Math.max(.03,o.hy??.5))}
-/* true-perspective floor and ceiling, modelled on the Director's Desk splash:
-   square tiles, clearly visible teal lines, lines fade out before the vanishing point, soft glow at the horizon */
+/* The grid from the Director's Desk splash (directors-desk/showcase.js), ported as-is:
+   square tiles in true perspective, camera half a unit above the floor, tiles 20% of the floor depth wide at the bottom edge,
+   the ceiling is the same floor mirrored above the horizon (dimmer, like a reflection), rows fade into the horizon,
+   and the horizon swallows the far lines. Rolls toward you forever, very slowly. */
 function drawGrid(c,w,h,ph,o){
-  const hz=hzOf(o,h),vp=w/2,lw=Math.max(1,Math.min(w,h)/700),[R1,G1,B1]=hex(o.col.grid),k=Math.min(2,o.glow);
-  const F=h*.5,T=.2,move=ph%1,fadeH=h*.11,base=Math.min(.95,.5*k);
-  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-  c.save();c.globalCompositeOperation='lighter';c.lineWidth=lw;
-  for(const dir of[1,-1]){
-    const room=dir>0?h-hz:hz;if(room<2)continue;
-    /* rows: square tiles in perspective, fading as they crowd into the horizon */
-    for(let n=0;n<400;n++){const Z=(n+1-move)*T;if(Z<=.02)continue;const off=F/Z;if(off>room+2)continue;if(off<h*.004)break;
-      const gap=off*off*T/F;if(gap<lw*1.6)break;const a=base*sm((gap-lw*1.6)/(lw*6));if(a<.01)continue;
-      c.strokeStyle=`rgba(${R1},${G1},${B1},${a})`;c.beginPath();c.moveTo(0,hz+dir*off);c.lineTo(w,hz+dir*off);c.stroke()}
-    /* columns: one per tile edge, each fading out before it reaches the vanishing point */
-    const len=room+2,jmax=Math.ceil((w/2)/(T*room))+2;
-    for(let j=-jmax;j<=jmax;j++){const ex=vp+j*T*len,ey=hz+dir*len;
-      const g=c.createLinearGradient(vp,hz,ex,ey),f0=Math.min(.9,fadeH/len);
-      g.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);g.addColorStop(f0,`rgba(${R1},${G1},${B1},${base*.6})`);g.addColorStop(Math.min(1,f0*2),`rgba(${R1},${G1},${B1},${base})`);g.addColorStop(1,`rgba(${R1},${G1},${B1},${base})`);
-      c.strokeStyle=g;c.beginPath();c.moveTo(vp,hz);c.lineTo(ex,ey);c.stroke()}
-  }
-  /* soft glow where the floor meets the ceiling */
-  const hd=h*.12,hzg=c.createLinearGradient(0,hz-hd,0,hz+hd),ha=.3*Math.min(1,o.glow);
-  hzg.addColorStop(0,`rgba(${R1},${G1},${B1},0)`);hzg.addColorStop(.5,`rgba(${R1},${G1},${B1},${ha})`);hzg.addColorStop(1,`rgba(${R1},${G1},${B1},0)`);
-  c.globalCompositeOperation='screen';c.fillStyle=hzg;c.fillRect(0,hz-hd,w,hd*2);
-  c.restore();
+  const gc=scratch(c,w,h),gx=gc.__x,hz=hzOf(o,h),cx=w/2,deep=Math.max(h-hz,8),f=deep,sq=.2,[R1,G1,B1]=hex(o.col.grid),k=Math.min(2,o.glow);
+  const tiles=Math.max(1,Math.round((o.loop||10)/5)),mv=(ph*tiles)%1;
+  gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=Math.max(1,Math.min(w,h)*.002);
+  const line=(x1,y1,x2,y2,a)=>{a=Math.min(1,a*k);
+    gx.strokeStyle=`rgba(${R1},${G1},${B1},${a.toFixed(3)})`;gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
+    gx.strokeStyle=`rgba(${R1},${G1},${B1},${(a*.55).toFixed(3)})`;gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke()};
+  const kmax=Math.ceil((w/2)/(f*sq))+4;
+  for(let j=-kmax;j<=kmax;j++){const X=j*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34)}
+  for(let n=0;n<600;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>Math.max(h,2*hz)+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2))}
+  /* the horizon swallows the far lines */
+  const d=Math.min(deep,deep*.24+2);gx.globalCompositeOperation='destination-out';
+  const dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
+  [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)')});
+  gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
+  c.save();c.globalCompositeOperation='lighter';c.drawImage(gc,0,0);c.restore();
 }
 /* horizon line colour of the moment: shifts toward gold as the sun climbs */
 function lineCol(o,ph){const H=hex(o.col.horizon);if(!o.sun)return H;const up=.5-.5*Math.cos(TAU*ph);return mix(H,[255,214,120],up*.55)}
@@ -414,7 +408,7 @@ function build(){
     const pr=(label,key,list)=>{const row=el('div','prow chips tight');row.append(el('div','label',label));
       list.forEach(([n,v])=>row.append(chip(n,S.col[key]===v,()=>S.col[key]=v,v)));return row};
     panel.append(pr('LINE','horizon',[['Desk','#9fdcef'],['Sunset','#ff6a1a'],['Sunrise','#ffb03a'],['Rose','#ff3c6e'],['Neon','#d23cff']]),
-      pr('GRID','grid',[['Cyan','#46c8eb'],['Amber','#ffb347'],['Magenta','#ff4fd8'],['Lime','#7dff6a'],['White','#e8eef8']]));
+      pr('GRID','grid',[['Desk','#00c8ff'],['Amber','#ffb347'],['Magenta','#ff4fd8'],['Lime','#7dff6a'],['White','#e8eef8']]));
     const r=el('button','key k-back slim','RESET COLOURS');r.onclick=()=>{S.col={...DEF_COL};remember();build()};panel.append(r);
   }else if(P==='FOOTAGE'){
     const a=el('div','act');const ld=el('button','key k-next slim',F.el?'CHANGE':'LOAD CLIP / PHOTO');ld.onclick=()=>document.getElementById('file').click();
