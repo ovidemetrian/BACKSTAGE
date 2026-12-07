@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v17</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v18</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -135,9 +135,9 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 'use strict';
 const TAU=Math.PI*2;
 const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
-const S={bg:'lava',rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
+const S={bg:'lava',glass:true,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
-const KEEP=['bg','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
+const KEEP=['bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
 try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if(S.ripple===true)S.ripple='lake'}catch(e){}
 function remember(){try{const m={};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
@@ -373,6 +373,32 @@ function deskScene(c,w,h,ph,o){
     c.fillStyle=g;c.fillRect(0,hz-ext,w,ext*2)}
   c.fillStyle='#8fe9ff';c.fillRect(0,hz-s,w,2*s);
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,w,h);c.restore();
+  if(o.glass!==false)glassCard(c,w,h,ph,o);
+}
+/* The Desk's glass card (.sc-stage), from showcase.js: 1000x1950 scaled to fit 84% x 93% of the screen, radius 44,
+   white glass .13 -> .08, 2px border, top highlight, slowly turning coloured rim, and the inner glow cycling blue, yellow, red */
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function glassCard(c,w,h,ph,o){
+  const k=Math.min(w*.84/1000,h*.93/1950),cw=1000*k,ch=1950*k,x=(w-cw)/2,y=(h-ch)/2,r=44*k,L=o.loop||10;
+  c.save();
+  const g=c.createLinearGradient(0,y,0,y+ch);g.addColorStop(0,'rgba(255,255,255,.13)');g.addColorStop(1,'rgba(255,255,255,.08)');
+  rr(c,x,y,cw,ch,r);c.fillStyle=g;c.fill();
+  c.lineWidth=2*k;c.strokeStyle='rgba(255,255,255,.1)';c.stroke();
+  /* inner glow, cycling through sky blue, warm yellow, soft red */
+  const cyc=Math.max(1,Math.round(L/10)),q=(ph*cyc)%1,cols=[[150,210,255,.4],[255,220,130,.38],[255,160,145,.36]];
+  const seg=q*3,i0=Math.floor(seg)%3,i1=(i0+1)%3,t=seg-Math.floor(seg),gc=cols[i0].map((v,j)=>v+(cols[i1][j]-v)*t);
+  c.save();rr(c,x,y,cw,ch,r);c.clip();
+  for(const[b,a]of[[30,gc[3]],[80,gc[3]*.33]]){c.shadowColor=`rgba(${gc[0]|0},${gc[1]|0},${gc[2]|0},${a})`;c.shadowBlur=b*k;
+    c.lineWidth=6*k;c.strokeStyle=`rgba(${gc[0]|0},${gc[1]|0},${gc[2]|0},${a})`;rr(c,x-3*k,y-3*k,cw+6*k,ch+6*k,r+3*k);c.stroke()}
+  c.restore();
+  /* top highlight */
+  c.save();rr(c,x,y,cw,ch,r);c.clip();c.fillStyle='rgba(255,255,255,.22)';c.fillRect(x,y,cw,2*k);c.restore();
+  /* the rim: conic sweep turning slowly */
+  const turns=Math.max(1,Math.round(L/14)),ang=ph*turns*TAU;
+  if(c.createConicGradient){const cg=c.createConicGradient(ang-Math.PI/2,w/2,h/2);
+    ['#bfe6ff','#fff4c8','#ffd27a','#ffb3a6','#e8f6ff','#9fd8ff','#ffe7a0','#ffc2b8','#bfe6ff'].forEach((v,j,a)=>cg.addColorStop(j/(a.length-1),v));
+    c.globalAlpha=.9;c.lineWidth=3*k;c.strokeStyle=cg;rr(c,x-.5*k,y-.5*k,cw+k,ch+k,r+.5*k);c.stroke()}
+  c.restore();
 }
 function render(c,w,h,ph,o){
   if(o.bg==='horizon'){deskScene(c,w,h,ph,o);o={...o,grid:false,horizon:false,rays:false,sun:false}}else drawBase(c,w,h,ph,o);
@@ -439,14 +465,14 @@ function build(){
   const P=PAGES[S.page];
   if(P==='LOOK'){
     panel.append(el('div','label','BACKGROUND'));const g=el('div','chips');
-    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.grid=S.horizon=true;S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20;S.col.horizon='#8fe9ff';S.col.grid='#00c8ff';S.glow=1;S.hy=.5}},sw())));panel.append(g);
+    LOOKS.forEach(([k,n,sw])=>g.append(chip(n,S.bg===k,()=>{S.bg=k;if(k==='green'||k==='blue'){S.rays=S.grid=S.horizon=S.spark=false}if(k==='horizon'){S.glass=true;S.grid=S.horizon=true;S.rays=S.spark=S.sun=false;S.ripple=false;S.loop=20;S.col.horizon='#8fe9ff';S.col.grid='#00c8ff';S.glow=1;S.hy=.5}},sw())));panel.append(g);
     panel.append(el('div','hint',{green:'Chroma plate: layers switched off for a clean key. Turn them back on under LAYERS if you want them.',blue:'Chroma plate: layers switched off for a clean key.',
       alpha:'Transparent: only the layers (and your footage) are drawn, ready to stack over other video.',
       horizon:'The Director\'s Desk scene, drawn with the Desk\'s own code and colours. Sparkles, ripples and footage can go on top. Drag the arrows to move the horizon.',
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
-    const g=el('div','chips c3 tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
-      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip({sonar:'Sonar',lake:'Lake ripples',pulse:'Pulse'}[S.ripple]||'Ripples',!!S.ripple,()=>{S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':S.ripple==='sonar'?'pulse':false;if(S.ripple==='pulse'){S.px=.5;S.py=.5}}),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}));panel.append(g);
+    const g=el('div','chips tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
+      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip({sonar:'Sonar',lake:'Lake ripples',pulse:'Pulse'}[S.ripple]||'Ripples',!!S.ripple,()=>{S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':S.ripple==='sonar'?'pulse':false;if(S.ripple==='pulse'){S.px=.5;S.py=.5}}),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}),chip('Glass card',S.glass,()=>S.glass=!S.glass));panel.append(g);
     panel.append(slider('GLOW',S.glow,.2,3,.05,v=>S.glow=v,pct),slider('DENSITY',S.density,.2,2.2,.05,v=>S.density=v,pct));
     const l=el('div','chips');[5,10,20,30].forEach(s=>l.append(chip(s+' s loop',S.loop===s,()=>S.loop=s)));panel.append(l);
   }else if(P==='COLOURS'){
