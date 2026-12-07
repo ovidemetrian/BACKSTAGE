@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v23</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v24</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -210,17 +210,19 @@ function hzOf(o,h){return h*Math.min(.97,Math.max(.03,o.hy??.5))}
 /* The Grid layer IS the Director's Desk grid (directors-desk/showcase.js grid()), on any look, Transparent included:
    91 px tiles at phone scale, camera 0.5 above the floor, ceiling mirrored at 55%, rows fading toward the horizon,
    far lines swallowed at the horizon, the Desk's 25% dim, one tile every 2.6 s. Colour: GRID swatch (Desk cyan by default). */
+/* row spacing that makes the front tile exactly 1:1 on screen (width = height) for any LINES setting */
+function squareDepth(sq){return sq<1.9?2*sq/(2-sq):sq*20}
 /* grid motion: Still / Slow / Desk speed, always a whole number of tiles per loop so it stays seamless */
 function gridMv(ph,o){const m=o.gridMove??1;if(!m)return 0;const t=Math.max(1,Math.round((o.loop||10)/2.6*m));return(ph*t)%1}
 function drawGrid(c,w,h,ph,o){
   const s=Math.min(w,h)/412,hz=Math.round(hzOf(o,h)),cx=w/2,deep=h-hz;if(deep<8)return;
   const gb=o.gridBright??1.5,gs=1/(o.gridDensity??1);
-  const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s*gs/deep,mv=gridMv(ph,o),[R,G,B]=hex(o.col.grid),dim=.75*gb;
+  const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s*gs/deep,mv=gridMv(ph,o),[R,G,B]=hex(o.col.grid),dim=.75*gb;const dz=squareDepth(sq);
   gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s*Math.max(1,.6+gb*.4);
   const line=(x1,y1,x2,y2,a)=>{a=Math.min(1,a*dim);gx.strokeStyle=`rgba(${R},${G},${B},${a.toFixed(3)})`;gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
     gx.strokeStyle=`rgba(${R},${G},${B},${(a*.55).toFixed(3)})`;gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke();};
   const K=Math.ceil(160/gs);for(let k=-K;k<=K;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
-  if(o.gridRows!==false)for(let n=0;n<8000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
+  if(o.gridRows!==false)for(let n=0;n<8000;n++){const Z=1+(n-mv)*dz;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
   const d=Math.min(deep,110*s),dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
   [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');});
   gx.globalCompositeOperation='destination-out';gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);
@@ -347,12 +349,12 @@ function deskScene(c,w,h,ph,o){
   c.save();c.globalCompositeOperation='source-over';c.fillStyle=bgG;c.fillRect(0,0,w,h);
   if(deep>=8){
     const gb=o.gridBright??1.5,gs=1/(o.gridDensity??1);
-    const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s*gs/deep,mv=gridMv(ph,o);
+    const gc=scratch(c,w,h),gx=gc.__x,f=deep,sq=91*s*gs/deep,mv=gridMv(ph,o);const dz=squareDepth(sq);
     gx.globalCompositeOperation='source-over';gx.clearRect(0,0,w,h);gx.lineWidth=1.2*s*Math.max(1,.6+gb*.4);
     const line=(x1,y1,x2,y2,a)=>{a=Math.min(1,a*gb);gx.strokeStyle='rgba(0,200,255,'+a.toFixed(3)+')';gx.beginPath();gx.moveTo(x1,y1);gx.lineTo(x2,y2);gx.stroke();
       gx.strokeStyle='rgba(0,200,255,'+(a*.55).toFixed(3)+')';gx.beginPath();gx.moveTo(x1,2*hz-y1);gx.lineTo(x2,2*hz-y2);gx.stroke();};
     const K=Math.ceil(160/gs);for(let k=-K;k<=K;k++){const X=k*sq;line(cx,hz,cx+f*X/.5,hz+f/.5,.34);}
-    if(o.gridRows!==false)for(let n=0;n<8000;n++){const Z=1+(n-mv)*sq;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
+    if(o.gridRows!==false)for(let n=0;n<8000;n++){const Z=1+(n-mv)*dz;if(Z<=.05)continue;const y=hz+f/Z;if(y>h+2)continue;if(y-hz<.7)break;line(0,y,w,y,Math.min(.5,(y-hz)/deep*1.2));}
     const d=Math.min(deep,110*s),dn=gx.createLinearGradient(0,hz,0,hz+d),up=gx.createLinearGradient(0,hz,0,hz-d);
     [dn,up].forEach(g=>{g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');});
     gx.fillStyle=dn;gx.fillRect(0,hz,w,d);gx.fillStyle=up;gx.fillRect(0,hz-d,w,d);

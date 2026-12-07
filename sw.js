@@ -1,5 +1,5 @@
 /* BACKSTAGE service worker: network first (new versions show on the next open), cache as the offline fallback */
-const V='backstage-v23';
+const V='backstage-v24';
 const SHELL=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','desk-bg.js',
   'lib/mp4-muxer.js','lib/webm-muxer.js','lib/fix-webm-duration.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
