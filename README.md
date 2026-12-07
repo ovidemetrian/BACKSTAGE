@@ -5,10 +5,18 @@ The stage behind the show. BACKSTAGE generates moving backgrounds for video edit
 **Live:** https://ovidemetrian.github.io/BACKSTAGE/ (installable as an app from the home screen)
 
 ## Looks
-Lava (amber into navy) · Tricolor (red, yellow, blue) · Aurora · Midnight · Green plate · Blue plate · Transparent
+Lava (your warm into your cool) · Tricolor (red, yellow, blue) · Aurora · **Black · Screen** · Green plate · Blue plate · Transparent
+
+**Black · Screen** is pure black with the light layers on top. Set the clip to Screen or Add in your editor: the black disappears and only the light stays.
 
 ## Layers
-Rays · Grid · Sparkles, on or off over any look.
+Rays · Grid · Sparkles, behind you or in front of you, with Glow and Density controls.
+
+## Colours
+Pick your own warm, cool, grid, ray and plate colours.
+
+## Footage
+Load a video or photo, key out green, blue or black (Strength, Softness), set the size, and drag yourself into place on the preview. Export the loop length or the whole clip. Exports are silent: keep the clip's sound in your editor.
 
 ## Exports
 - **Looping video:** MP4 (H.264) where the browser supports it, otherwise WebM. Frame-exact: every frame is rendered and encoded one by one, so nothing drops and the last frame meets the first.
