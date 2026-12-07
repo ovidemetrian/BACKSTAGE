@@ -1,0 +1,17 @@
+{
+  "name": "BACKSTAGE · Background Generator",
+  "short_name": "BACKSTAGE",
+  "description": "Looping backgrounds, rays, grids and green-screen plates as video, PNG and transparent layers for editing.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#03040a",
+  "theme_color": "#060c24",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
