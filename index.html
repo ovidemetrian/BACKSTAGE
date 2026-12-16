@@ -83,6 +83,9 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 .prow .chip{white-space:nowrap;font-size:calc(var(--stage)*.022);overflow:hidden;text-overflow:clip}
 .prow .chip .sw{margin-right:.25em}
 .tin{width:100%;box-sizing:border-box;font:inherit;font-size:calc(var(--stage)*.03);color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:calc(var(--stage)*.014);padding:calc(var(--stage)*.012) calc(var(--stage)*.018);outline:none}
+.panel.dense{gap:calc(var(--stage)*.008)}.panel.dense .chips{gap:calc(var(--stage)*.008)}.panel.dense .chip{padding-top:calc(var(--stage)*.006);padding-bottom:calc(var(--stage)*.006)}.panel.dense .tin{padding-top:calc(var(--stage)*.008);padding-bottom:calc(var(--stage)*.008)}
+.chips.c7{grid-template-columns:repeat(7,1fr)}.chips.c7 .chip{padding:calc(var(--stage)*.01) 2px;font-size:calc(var(--stage)*.022)}
+.trow{display:grid;grid-template-columns:1.15fr 1fr;gap:calc(var(--stage)*.012)}
 .tin:focus{border-color:#f4b322;box-shadow:0 0 10px rgba(244,179,34,.4)}
 .chips .chip input[type=color]{width:1.3em;height:1.1em;border:none;padding:0;background:none;vertical-align:-.2em;margin-right:.3em}
 .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--stage)*.012)}
@@ -117,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Rising sun:</b> the sun rises above the horizon and sets below it over one loop, and the line warms toward gold as it climbs.</li>
         <li><b>Layers:</b> rays, grid, horizon, ripples and sparkles, behind you or in front of you, with Glow and Density.</li>
         <li><b>Grid page:</b> Bright, Lines (fewer or more), Still, Slow or Moving, and Squares or Lines only. The same controls drive the Horizon grid.</li>
-        <li><b>Titles:</b> a title and a second line, in Oswald, Serif, Mono or Clean, any colour, with an optional glowing bar (in your horizon colour). Lower third, centre, top or bottom, or drag it anywhere. Hold, Fade, Rise or Type, all looping clean. On vertical sizes the lower third sits higher, above the app buttons. Titles go into every export, Transparent included.</li>
+        <li><b>Titles:</b> a title and a second line, in Oswald, Serif, Mono or Clean, any colour, with no bar, a dark see-through bar, or a 3-colour gradient bar (your three colours). Text can be one colour or Play: three colours flowing through the letters once per loop. Lower third, centre, top or bottom, or drag it anywhere. Hold, Fade, Rise or Type, all looping clean. On vertical sizes the lower third sits higher, above the app buttons. Titles go into every export, Transparent included.</li>
         <li><b>⌗ Safe zone:</b> shows action safe (93%) and title safe (90%) frames and a centre cross on the preview, to place yourself and your titles. Preview only: never drawn into an export.</li>
         <li><b>Colours:</b> pick your own warm, cool, grid, ray and plate colours.</li>
         <li><b>Footage:</b> load a video or photo, key out green, blue or black, then drag yourself into place on the preview and set the size.</li>
@@ -126,7 +129,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no watermark is ever drawn into an export: the only text is a title you add yourself. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v27</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v28</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -141,10 +144,10 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 'use strict';
 const TAU=Math.PI*2;
 const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
-const S={title:{on:false,text:'',sub:'',font:'oswald',size:1,col:'#ffffff',pos:'lower',anim:'hold',bar:true,x:null,y:null},safe:false,bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
+const S={title:{on:false,text:'',sub:'',font:'oswald',size:1,col:'#ffffff',pos:'lower',anim:'hold',bar:true,barStyle:'dark',bg3:['#74091c','#d97a06','#0d2a78'],fx:'solid',tx3:['#ff4060','#ffd23a','#4fb0ff'],x:null,y:null},safe:false,bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
 const KEEP=['title','safe','gridBright','gridDensity','gridMove','gridRows','bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
-try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if((m.ver||0)<20){S.col.grid='#00c8ff';S.col.horizon='#8fe9ff';S.glow=1;S.rays=false}if(S.ripple===true)S.ripple='lake';S.title={on:false,text:'',sub:'',font:'oswald',size:1,col:'#ffffff',pos:'lower',anim:'hold',bar:true,x:null,y:null,...(S.title||{})}}catch(e){}
+try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if((m.ver||0)<20){S.col.grid='#00c8ff';S.col.horizon='#8fe9ff';S.glow=1;S.rays=false}if(S.ripple===true)S.ripple='lake';S.title={on:false,text:'',sub:'',font:'oswald',size:1,col:'#ffffff',pos:'lower',anim:'hold',bar:true,barStyle:'dark',bg3:['#74091c','#d97a06','#0d2a78'],fx:'solid',tx3:['#ff4060','#ffd23a','#4fb0ff'],x:null,y:null,...(S.title||{})};if(S.title.bar===false&&S.title.barStyle==='dark')S.title.barStyle='none'}catch(e){}
 function remember(){try{const m={ver:20};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
 const F={el:null,kind:null,name:'',key:'green',strength:.5,soft:.35,scale:.8,x:.5,y:.55};
@@ -424,12 +427,21 @@ function drawTitle(c,w,h,ph,o){const T=o.title;if(!T||!T.on||!(T.text||T.sub)){t
   const small=Math.round(big*.46),th=(T.text?big:0)+(T.sub?small*1.35:0),pad=big*.32;
   if(al==='left'&&T.x==null)x=Math.max(x,w*.05+pad+Math.max(4,big*.08));/* bar starts on the title-safe line */
   const left=al==='left'?x:x-tw/2,top=y-th/2;
-  if(T.bar){c.fillStyle='rgba(6,10,22,.62)';c.fillRect(left-pad,top-pad*.8,tw+pad*2,th+pad*1.6);
+  const bs=T.barStyle||(T.bar?'dark':'none');
+  if(bs!=='none'){const bx=left-pad,by=top-pad*.8,bw=tw+pad*2,bh=th+pad*1.6;
+    if(bs==='grad'){const g=c.createLinearGradient(bx,0,bx+bw,0);const[a1,a2,a3]=T.bg3;g.addColorStop(0,a1);g.addColorStop(.5,a2);g.addColorStop(1,a3);c.globalAlpha=a*.9;c.fillStyle=g}
+    else c.fillStyle='rgba(6,10,22,.62)';
+    c.fillRect(bx,by,bw,bh);c.globalAlpha=a;
     const acc=o.col.horizon||'#f4b322';c.fillStyle=acc;c.shadowColor=acc;c.shadowBlur=big*.4;
     c.fillRect(left-pad,top-pad*.8,Math.max(4,big*.08),th+pad*1.6);c.shadowBlur=0}
-  let yy=top;c.fillStyle=T.col;c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=big*.12;c.shadowOffsetY=big*.03;
-  if(T.text){yy+=big*.86;c.font=`${f[1]} ${big}px ${f[2]}`;c.fillText(t1,x,yy);yy+=big*.14}
-  if(T.sub){yy+=small*1.08;c.font=`500 ${small}px ${f[2]}`;c.globalAlpha=a*.88;c.fillText(t2,x,yy)}
+  /* Play: the three colours flow through the letters, one full cycle per loop (seamless) */
+  let fill=T.col;if(T.fx==='play'){const P=Math.max(tw,big*3),x0=left-ph*P,g=c.createLinearGradient(x0,0,x0+2*P,0),[p1,p2,p3]=T.tx3;
+    [p1,p2,p3,p1,p2,p3,p1].forEach((v,i)=>g.addColorStop(i/6,v));fill=g}
+  const outline=T.fx==='play'||bs==='grad';
+  const put=(t,yv,sz,wt)=>{c.font=`${wt} ${sz}px ${f[2]}`;if(outline){c.save();c.shadowColor='transparent';c.lineJoin='round';c.lineWidth=Math.max(1.5,sz*.07);c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(t,x,yv);c.restore()}c.fillText(t,x,yv)};
+  let yy=top;c.fillStyle=fill;c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=big*.12;c.shadowOffsetY=big*.03;
+  if(T.text){yy+=big*.86;put(t1,yy,big,f[1]);yy+=big*.14}
+  if(T.sub){yy+=small*1.08;c.globalAlpha=a*.92;put(t2,yy,small,500)}
   c.restore();titleBox=[(left-pad)/w,(top-pad)/h,(tw+pad*2)/w,(th+pad*2)/h];
 }
 function render(c,w,h,ph,o){
@@ -506,7 +518,7 @@ function slider(label,val,min,max,step,fn,fmt){const r=el('div','row');r.append(
   i.oninput=()=>{fn(+i.value);o.textContent=fmt(+i.value);remember()};r.append(i,o);return r}
 const pct=v=>Math.round(v*100)+'%';
 function build(){
-  panel.innerHTML='';document.getElementById('pagename').textContent=PAGES[S.page];
+  panel.innerHTML='';panel.classList.toggle('dense',PAGES[S.page]==='TITLE');document.getElementById('pagename').textContent=PAGES[S.page];
   pv.classList.toggle('drag',!!F.el);
   const P=PAGES[S.page];
   if(P==='LOOK'){
@@ -550,15 +562,21 @@ function build(){
   }else if(P==='TITLE'){const T=S.title;
     const inp=(ph,key)=>{const i=el('input','tin');i.type='text';i.placeholder=ph;i.value=T[key];i.maxLength=60;
       i.oninput=()=>{T[key]=i.value;if(i.value&&!T.on){T.on=true;const c=panel.querySelector('.t-on');if(c)c.classList.add('on')}remember()};return i};
-    panel.append(inp('Title','text'),inp('Second line (name, place, date)','sub'));
+    const tr=el('div','trow');tr.append(inp('Title','text'),inp('Second line','sub'));panel.append(tr);
     const g=el('div','chips c5 tight');const on=chip(T.on?'Title on':'Title off',T.on,()=>T.on=!T.on);on.classList.add('t-on');g.append(on);
     Object.entries(FONTS).forEach(([k,[n]])=>g.append(chip(n,T.font===k,()=>T.font=k)));panel.append(g);
     const p=el('div','chips c5 tight');[['lower','Lower third'],['center','Centre'],['top','Top'],['end','Bottom']].forEach(([k,n])=>p.append(chip(n,T.pos===k&&T.x==null,()=>{T.pos=k;T.x=T.y=null})));
-    p.append(chip('Bar',T.bar,()=>T.bar=!T.bar));panel.append(p);
+    p.append(chip({none:'No bar',dark:'Dark bar',grad:'Colour bar'}[T.barStyle],T.barStyle!=='none',()=>T.barStyle=T.barStyle==='none'?'dark':T.barStyle==='dark'?'grad':'none'));panel.append(p);
     const a=el('div','chips c5 tight');[['hold','Hold'],['fade','Fade'],['rise','Rise'],['type','Type']].forEach(([k,n])=>a.append(chip(n,T.anim===k,()=>T.anim=k)));
-    const cb=el('label','chip');const ci=el('input');ci.type='color';ci.value=T.col;ci.oninput=()=>{T.col=ci.value;remember()};cb.append(ci,document.createTextNode('Colour'));a.append(cb);panel.append(a);
+    a.append(chip(T.fx==='play'?'Text: Play':'Text: Solid',T.fx==='play',()=>T.fx=T.fx==='play'?'solid':'play'));panel.append(a);
+    const pick=(get,set,label)=>{const b=el('label','chip');const i=el('input');i.type='color';i.value=get();i.oninput=()=>{set(i.value);remember()};b.append(i,document.createTextNode(label));return b};
+    const cr=el('div','chips c7 tight');
+    if(T.barStyle==='grad')[0,1,2].forEach(j=>cr.append(pick(()=>T.bg3[j],v=>T.bg3[j]=v,'Bar'+(j+1))));
+    if(T.fx==='play')[0,1,2].forEach(j=>cr.append(pick(()=>T.tx3[j],v=>T.tx3[j]=v,'Txt'+(j+1))));
+    else cr.append(pick(()=>T.col,v=>T.col=v,'Text'));
+    if(T.barStyle==='grad'||T.fx==='play')cr.append(chip('Reset',false,()=>{T.bg3=['#74091c','#d97a06','#0d2a78'];T.tx3=['#ff4060','#ffd23a','#4fb0ff']}));
+    panel.append(cr);
     panel.append(slider('SIZE',T.size,.4,2.2,.05,v=>T.size=v,pct));
-    panel.append(el('div','hint','Drag the title on the preview. Hold stays on and loops clean; Fade, Rise and Type come in and go out within each loop. Turn on ⌗ Safe zone (Layers) to keep it inside title safe.'));
   }else if(P==='SIZE'){
     const g=el('div','chips c3');SIZES.forEach(([k,n])=>g.append(chip(`${n} <small style="opacity:.7">${k.replace('x','×')}</small>`,S.size===k,()=>S.size=k)));panel.append(g);
     const f=el('div','chips');[24,30,60].forEach(r=>f.append(chip(r+' fps',S.fps===r,()=>S.fps=r)));panel.append(f);
