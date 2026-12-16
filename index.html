@@ -82,6 +82,9 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 .prow .label{margin:0}
 .prow .chip{white-space:nowrap;font-size:calc(var(--stage)*.022);overflow:hidden;text-overflow:clip}
 .prow .chip .sw{margin-right:.25em}
+.tin{width:100%;box-sizing:border-box;font:inherit;font-size:calc(var(--stage)*.03);color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:calc(var(--stage)*.014);padding:calc(var(--stage)*.012) calc(var(--stage)*.018);outline:none}
+.tin:focus{border-color:#f4b322;box-shadow:0 0 10px rgba(244,179,34,.4)}
+.chips .chip input[type=color]{width:1.3em;height:1.1em;border:none;padding:0;background:none;vertical-align:-.2em;margin-right:.3em}
 .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--stage)*.012)}
 .swatch{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:calc(var(--stage)*.022);color:var(--dim);letter-spacing:.06em}
 .swatch input{width:100%;height:calc(var(--stage)*.07);border:1px solid rgba(255,255,255,.25);border-radius:calc(var(--stage)*.014);background:none;padding:0;cursor:pointer}
@@ -114,6 +117,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Rising sun:</b> the sun rises above the horizon and sets below it over one loop, and the line warms toward gold as it climbs.</li>
         <li><b>Layers:</b> rays, grid, horizon, ripples and sparkles, behind you or in front of you, with Glow and Density.</li>
         <li><b>Grid page:</b> Bright, Lines (fewer or more), Still, Slow or Moving, and Squares or Lines only. The same controls drive the Horizon grid.</li>
+        <li><b>Titles:</b> a title and a second line, in Oswald, Serif, Mono or Clean, any colour, with an optional glowing bar (in your horizon colour). Lower third, centre, top or bottom, or drag it anywhere. Hold, Fade, Rise or Type, all looping clean. On vertical sizes the lower third sits higher, above the app buttons. Titles go into every export, Transparent included.</li>
         <li><b>⌗ Safe zone:</b> shows action safe (93%) and title safe (90%) frames and a centre cross on the preview, to place yourself and your titles. Preview only: never drawn into an export.</li>
         <li><b>Colours:</b> pick your own warm, cool, grid, ray and plate colours.</li>
         <li><b>Footage:</b> load a video or photo, key out green, blue or black, then drag yourself into place on the preview and set the size.</li>
@@ -121,8 +125,8 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Exports:</b> MP4 (or WebM), PNG stills, and for the Transparent look: MP4 · ON BLACK (opens in every editor; set the clip to Screen), a frame-exact transparent PNG sequence in a ZIP, and a frame-exact WebM with alpha. 24, 30 or 60 fps. Square, HD, vertical, 4K and 4K vertical.</li>
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
-      <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v26</p>
+      <p>Everything renders on your device. Nothing is uploaded, and no watermark is ever drawn into an export: the only text is a title you add yourself. Exports are silent: keep your clip's sound in your editor.</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v27</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -137,10 +141,10 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 'use strict';
 const TAU=Math.PI*2;
 const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
-const S={safe:false,bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
+const S={title:{on:false,text:'',sub:'',font:'oswald',size:1,col:'#ffffff',pos:'lower',anim:'hold',bar:true,x:null,y:null},safe:false,bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
-const KEEP=['safe','gridBright','gridDensity','gridMove','gridRows','bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
-try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if((m.ver||0)<20){S.col.grid='#00c8ff';S.col.horizon='#8fe9ff';S.glow=1;S.rays=false}if(S.ripple===true)S.ripple='lake'}catch(e){}
+const KEEP=['title','safe','gridBright','gridDensity','gridMove','gridRows','bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
+try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if((m.ver||0)<20){S.col.grid='#00c8ff';S.col.horizon='#8fe9ff';S.glow=1;S.rays=false}if(S.ripple===true)S.ripple='lake';S.title={on:false,text:'',sub:'',font:'oswald',size:1,col:'#ffffff',pos:'lower',anim:'hold',bar:true,x:null,y:null,...(S.title||{})}}catch(e){}
 function remember(){try{const m={ver:20};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
 const F={el:null,kind:null,name:'',key:'green',strength:.5,soft:.35,scale:.8,x:.5,y:.55};
@@ -149,7 +153,7 @@ const LOOKS=[['lava','Lava',()=>`linear-gradient(90deg,${S.col.warm},${S.col.coo
   ['horizon','Horizon',()=>`linear-gradient(180deg,#000 45%,${S.col.horizon} 50%,#000 55%)`],['aurora','Aurora',()=>'linear-gradient(90deg,#28dcbe,#8c50e6)'],['black','Black · Screen',()=>'#000'],
   ['green','Green plate',()=>S.col.plate],['blue','Blue plate',()=>'#0047bb'],['alpha','Transparent',()=>'repeating-conic-gradient(#888 0 25%,#ddd 0 50%) 0 0/8px 8px']];
 const SIZES=[['1080x1080','Square'],['1920x1080','HD'],['1080x1920','Vertical'],['3840x2160','4K'],['2160x3840','4K vert']];
-const PAGES=['LOOK','LAYERS','GRID','COLOURS','FOOTAGE','SIZE','SHIP'];
+const PAGES=['LOOK','LAYERS','GRID','COLOURS','FOOTAGE','TITLE','SIZE','SHIP'];
 
 /* ---------- colour helpers ---------- */
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -396,9 +400,41 @@ function glassCard(c,w,h,ph,o){
     c.globalAlpha=.9;c.lineWidth=3*k;c.strokeStyle=cg;rr(c,x-.5*k,y-.5*k,cw+k,ch+k,r+.5*k);c.stroke()}
   c.restore();
 }
+/* ---------- title ---------- */
+const FONTS={oswald:['Oswald','600','Oswald,"Arial Narrow",Impact,sans-serif'],serif:['Serif','700','Georgia,"Times New Roman",serif'],mono:['Mono','700','"Courier New",ui-monospace,monospace'],clean:['Clean','700','system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif']};
+const TPOS={lower:[.05,.8,'left'],center:[.5,.5,'center'],top:[.5,.12,'center'],end:[.5,.8,'center']};
+let titleBox=null;
+function titleAnchor(T,w,h){const[ax,ay,al]=TPOS[T.pos]||TPOS.lower;let x=T.x??ax,y=T.y??ay;
+  if(T.x==null&&h>w&&T.pos==='lower')y=.7;/* vertical: lift above the app buttons and captions */
+  if(T.x==null&&al==='left')x=Math.max(x,.05);return[x,y,al]}
+function drawTitle(c,w,h,ph,o){const T=o.title;if(!T||!T.on||!(T.text||T.sub)){titleBox=null;return}
+  const f=FONTS[T.font]||FONTS.oswald,m=Math.min(w,h);let big=Math.round(m*.1*T.size);
+  /* animation over the loop: hold is always on (seamless); the others come in, stay, and go out within one loop */
+  let a=1,dy=0,chars=Infinity;const ease=v=>v<0?0:v>1?1:v*v*(3-2*v);
+  const inn=ease(ph/.14),out=ease((1-ph)/.14);
+  if(T.anim==='fade')a=Math.min(inn,out);
+  else if(T.anim==='rise'){a=Math.min(inn,out);dy=(1-Math.min(inn,out))*big*.6}
+  else if(T.anim==='type'){chars=Math.floor(ease(ph/.35)*(T.text.length+T.sub.length));a=out}
+  if(a<=0.001){titleBox=null;return}
+  const[nx,ny,al]=titleAnchor(T,w,h);let x=nx*w,y=ny*h+dy;
+  c.save();c.globalAlpha=a;c.textBaseline='alphabetic';c.textAlign=al;
+  const t1=T.text.slice(0,chars),t2=T.sub.slice(0,Math.max(0,chars-T.text.length));
+  const meas=()=>{c.font=`${f[1]} ${big}px ${f[2]}`;const a1=T.text?c.measureText(T.text).width:0;c.font=`500 ${Math.round(big*.46)}px ${f[2]}`;return Math.max(a1,T.sub?c.measureText(T.sub).width:0)};
+  let tw=meas();const room=w*.9-big*.8;if(tw>room){big=Math.max(8,Math.floor(big*room/tw));tw=meas()}/* never wider than title safe */
+  const small=Math.round(big*.46),th=(T.text?big:0)+(T.sub?small*1.35:0),pad=big*.32;
+  if(al==='left'&&T.x==null)x=Math.max(x,w*.05+pad+Math.max(4,big*.08));/* bar starts on the title-safe line */
+  const left=al==='left'?x:x-tw/2,top=y-th/2;
+  if(T.bar){c.fillStyle='rgba(6,10,22,.62)';c.fillRect(left-pad,top-pad*.8,tw+pad*2,th+pad*1.6);
+    const acc=o.col.horizon||'#f4b322';c.fillStyle=acc;c.shadowColor=acc;c.shadowBlur=big*.4;
+    c.fillRect(left-pad,top-pad*.8,Math.max(4,big*.08),th+pad*1.6);c.shadowBlur=0}
+  let yy=top;c.fillStyle=T.col;c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=big*.12;c.shadowOffsetY=big*.03;
+  if(T.text){yy+=big*.86;c.font=`${f[1]} ${big}px ${f[2]}`;c.fillText(t1,x,yy);yy+=big*.14}
+  if(T.sub){yy+=small*1.08;c.font=`500 ${small}px ${f[2]}`;c.globalAlpha=a*.88;c.fillText(t2,x,yy)}
+  c.restore();titleBox=[(left-pad)/w,(top-pad)/h,(tw+pad*2)/w,(th+pad*2)/h];
+}
 function render(c,w,h,ph,o){
   if(o.bg==='horizon'){deskScene(c,w,h,ph,o);o={...o,grid:false,horizon:false,rays:false,sun:false}}else drawBase(c,w,h,ph,o);
-  if(!o.front)drawLayers(c,w,h,ph,o);drawFootage(c,w,h);if(o.front)drawLayers(c,w,h,ph,o)}
+  if(!o.front)drawLayers(c,w,h,ph,o);drawFootage(c,w,h);if(o.front)drawLayers(c,w,h,ph,o);drawTitle(c,w,h,ph,o)}
 
 /* ---------- preview ---------- */
 const pv=document.getElementById('pv'),pc=document.getElementById('prev'),px=pc.getContext('2d');
@@ -429,7 +465,8 @@ function drawPreview(){
       const fs=Math.round(Math.max(10*dpr,fh*.032)),tx=fw*.05+5*dpr,ty=fh*.05+4*dpr;px.font=`600 ${fs}px system-ui,sans-serif`;px.textBaseline='top';
       px.shadowColor='rgba(0,0,0,.8)';px.shadowBlur=3*dpr;
       px.fillStyle='rgba(244,179,34,1)';px.fillText('ACTION 93%',tx,ty);
-      px.fillStyle='rgba(143,233,255,1)';px.fillText('TITLE 90%',tx+px.measureText('ACTION 93%  ').width,ty);
+      const gap=px.measureText('ACTION 93%  ').width,two=gap+px.measureText('TITLE 90%').width>fw*.88;
+      px.fillStyle='rgba(143,233,255,1)';px.fillText('TITLE 90%',two?tx:tx+gap,two?ty+fs*1.2:ty);
       px.restore()}}
   px.restore();
 }
@@ -437,13 +474,15 @@ function drawPreview(){
 (()=>{let drag=null;
  const pos=e=>{const b=pv.getBoundingClientRect();return[(e.clientX-b.left-frame[0])/frame[2],(e.clientY-b.top-frame[1])/frame[3]]};
  pv.addEventListener('pointerdown',e=>{if(S.busy)return;const[x,y]=pos(e),W=frame[2],H=frame[3];let what=null;
-   if(S.ripple&&Math.hypot((x-S.px)*W,(y-S.py)*H)<30)what='pulse';
+   if(titleBox&&S.title.on&&x>titleBox[0]&&x<titleBox[0]+titleBox[2]&&y>titleBox[1]&&y<titleBox[1]+titleBox[3])what='title';
+   else if(S.ripple&&Math.hypot((x-S.px)*W,(y-S.py)*H)<30)what='pulse';
    else if((S.grid||S.horizon||S.bg==='horizon')&&Math.abs(y-S.hy)*H<20)what='horizon';
    else if(F.el){const r=footRect(W,H),X=x*W,Y=y*H;if(r&&X>r[0]&&X<r[0]+r[2]&&Y>r[1]&&Y<r[1]+r[3])what='foot'}
    if(!what&&S.ripple){what='pulse';S.px=x;S.py=y}
-   if(!what)return;drag={what,x,y,fx:F.x,fy:F.y,px:S.px,py:S.py,hy:S.hy};pv.setPointerCapture(e.pointerId)});
+   if(!what)return;if(what==='title'){const[tx,ty]=titleAnchor(S.title,W,H);S.title.x=tx;S.title.y=ty}drag={what,x,y,fx:F.x,fy:F.y,px:S.px,py:S.py,hy:S.hy,tx:S.title.x,ty:S.title.y};pv.setPointerCapture(e.pointerId)});
  pv.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pos(e),dx=x-drag.x,dy=y-drag.y,cl=v=>Math.min(1,Math.max(0,v));
    if(drag.what==='foot'){F.x=drag.fx+dx;F.y=drag.fy+dy}
+   else if(drag.what==='title'){S.title.x=cl(drag.tx+dx);S.title.y=cl(drag.ty+dy)}
    else if(drag.what==='pulse'){S.px=cl(drag.px+dx);S.py=cl(drag.py+dy)}
    else S.hy=Math.min(.97,Math.max(.03,drag.hy+dy))});
  const end=()=>{if(drag){drag=null;remember()}};pv.addEventListener('pointerup',end);pv.addEventListener('pointercancel',end);
@@ -508,6 +547,18 @@ function build(){
       panel.append(slider('STRENGTH',F.strength,0,1,.01,v=>F.strength=v,pct),slider('SOFTNESS',F.soft,0,1,.01,v=>F.soft=v,pct),slider('SIZE',F.scale,.1,1.6,.01,v=>F.scale=v,pct));
       panel.append(el('div','hint',`${F.name} · drag on the preview to place yourself.`));
     }else panel.append(el('div','hint','Load your green-screen clip or a photo. It gets keyed and placed on the stage, and you drag it where you want it. Exports are silent: keep the sound in your editor.'));
+  }else if(P==='TITLE'){const T=S.title;
+    const inp=(ph,key)=>{const i=el('input','tin');i.type='text';i.placeholder=ph;i.value=T[key];i.maxLength=60;
+      i.oninput=()=>{T[key]=i.value;if(i.value&&!T.on){T.on=true;const c=panel.querySelector('.t-on');if(c)c.classList.add('on')}remember()};return i};
+    panel.append(inp('Title','text'),inp('Second line (name, place, date)','sub'));
+    const g=el('div','chips c5 tight');const on=chip(T.on?'Title on':'Title off',T.on,()=>T.on=!T.on);on.classList.add('t-on');g.append(on);
+    Object.entries(FONTS).forEach(([k,[n]])=>g.append(chip(n,T.font===k,()=>T.font=k)));panel.append(g);
+    const p=el('div','chips c5 tight');[['lower','Lower third'],['center','Centre'],['top','Top'],['end','Bottom']].forEach(([k,n])=>p.append(chip(n,T.pos===k&&T.x==null,()=>{T.pos=k;T.x=T.y=null})));
+    p.append(chip('Bar',T.bar,()=>T.bar=!T.bar));panel.append(p);
+    const a=el('div','chips c5 tight');[['hold','Hold'],['fade','Fade'],['rise','Rise'],['type','Type']].forEach(([k,n])=>a.append(chip(n,T.anim===k,()=>T.anim=k)));
+    const cb=el('label','chip');const ci=el('input');ci.type='color';ci.value=T.col;ci.oninput=()=>{T.col=ci.value;remember()};cb.append(ci,document.createTextNode('Colour'));a.append(cb);panel.append(a);
+    panel.append(slider('SIZE',T.size,.4,2.2,.05,v=>T.size=v,pct));
+    panel.append(el('div','hint','Drag the title on the preview. Hold stays on and loops clean; Fade, Rise and Type come in and go out within each loop. Turn on ⌗ Safe zone (Layers) to keep it inside title safe.'));
   }else if(P==='SIZE'){
     const g=el('div','chips c3');SIZES.forEach(([k,n])=>g.append(chip(`${n} <small style="opacity:.7">${k.replace('x','×')}</small>`,S.size===k,()=>S.size=k)));panel.append(g);
     const f=el('div','chips');[24,30,60].forEach(r=>f.append(chip(r+' fps',S.fps===r,()=>S.fps=r)));panel.append(f);
@@ -562,11 +613,11 @@ function seek(v,t){return new Promise(r=>{let done=false;const fin=()=>{if(done)
 const SQ=new Uint8Array(256).map((_,i)=>Math.round(Math.sqrt(i/255)*255));
 function exportRender(x,w,h,ph,o){
   if(o.bg!=='alpha'||F.el){render(x,w,h,ph,o);return}
-  render(x,w,h,ph,{...o,bg:'black'});
+  render(x,w,h,ph,{...o,bg:'black',title:{...o.title,on:false}});
   const im=x.getImageData(0,0,w,h),d=im.data;
   for(let i=0;i<d.length;i+=4){const m=d[i]>d[i+1]?(d[i]>d[i+2]?d[i]:d[i+2]):(d[i+1]>d[i+2]?d[i+1]:d[i+2]);if(!m){d[i+3]=0;continue}
     const f=Math.min(2.5,255/m);d[i]=Math.min(255,d[i]*f);d[i+1]=Math.min(255,d[i+1]*f);d[i+2]=Math.min(255,d[i+2]*f);d[i+3]=SQ[m]}
-  x.putImageData(im,0,0)}
+  x.putImageData(im,0,0);drawTitle(x,w,h,ph,o)/* title keeps its true alpha: the bar stays a see-through dark band */}
 async function frameAt(x,w,h,i,N,fps,o){
   if(F.kind==='video')await seek(F.el,(i/fps)%F.el.duration);
   exportRender(x,w,h,((i/fps)/S.loop)%1,o)}
@@ -683,7 +734,7 @@ function zipStore(files){const parts=[],cent=[];let off=0;const enc=new TextEnco
   const cs=cent.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));
   e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cent,e.buffer],{type:'application/zip'})}
-async function pngFrames(){
+async function pngFrames(){try{await document.fonts.ready}catch(e){}
   if(S.busy)return;const{w,h}=dims(),fps=S.fps,N=Math.round(exportSeconds()*fps),o={...S};
   let lock=null;try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
   S.busy=true;build();const prog=document.getElementById('prog'),st=document.getElementById('status');
@@ -694,7 +745,7 @@ async function pngFrames(){
     download(zipStore(files),base+'.zip');
   }catch(e){console.warn(e);st.textContent='Out of memory. Try a shorter loop or a smaller size.'}
   lock?.release?.();S.busy=false;build();const s2=document.getElementById('status');if(s2&&files.length===N)s2.textContent=`Saved ${N} transparent frames at ${fps} fps. Import as an image sequence.`}
-async function recordLoop(){
+async function recordLoop(){try{await document.fonts.ready}catch(e){}
   if(S.busy)return;
   if(window.VideoEncoder&&window.Mp4Muxer){
     let lock=null;try{lock=await navigator.wakeLock?.request('screen')}catch(e){}

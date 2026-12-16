@@ -23,6 +23,12 @@ Rays · Grid · Horizon · Ripples · Sparkles, behind you or in front of you, w
 ## Grid
 Its own page: **Bright**, **Lines** (fewer or more), **Still / Slow / Moving**, and **Squares** or **Lines only**. The same controls drive the Horizon grid.
 
+## Titles
+The **TITLE** page: a title and a second line (name, place, date) in Oswald, Serif, Mono or Clean, any colour, with an optional see-through bar and a glowing accent in your horizon colour.
+- **Place:** Lower third, Centre, Top or Bottom, or drag it anywhere on the preview. Long titles shrink to stay inside title safe. On vertical sizes the lower third sits higher, above the app buttons and captions.
+- **Motion:** Hold (always on, loops clean), Fade, Rise or Type: each comes in and goes out within one loop.
+- **Exports:** titles go into every export. In Transparent PNG frames and WebM the bar keeps its own see-through alpha.
+
 ## Safe zone
 **⌗ Safe zone** on the Layers page shows action safe (93%) and title safe (90%) frames and a centre cross on the preview, so you can place yourself and your titles. Preview only: never drawn into an export.
 
@@ -40,7 +46,7 @@ Load a video or photo, key out green, blue or black (Strength, Softness), set th
 - **Loop length:** 5, 10, 20 or 30 seconds · **Frame rate:** 24, 30 or 60 fps
 - **Share** an export straight to the gallery or an editor; settings are remembered between visits.
 
-Everything renders on the device. Nothing is uploaded, and no text or watermark is drawn into an export.
+Everything renders on the device. Nothing is uploaded, and no watermark is drawn into an export: the only text is a title you add yourself.
 
 ---
 Design by Ovi Demetrian · built with Claude
