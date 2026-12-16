@@ -24,7 +24,7 @@ Rays · Grid · Horizon · Ripples · Sparkles, behind you or in front of you, w
 Its own page: **Bright**, **Lines** (fewer or more), **Still / Slow / Moving**, and **Squares** or **Lines only**. The same controls drive the Horizon grid.
 
 ## Titles
-The **TITLE** page: a title and a second line (name, place, date) in Oswald, Serif, Mono or Clean, any colour, with no bar, a dark see-through bar, or a **Colour bar**: a three-colour gradient (defaults to Ovi's keys: cherry, orange, deep blue). **Text: Play** flows three colours of your choice through the letters, one full cycle per loop, so it stays seamless.
+The **TITLE** page: a title and a second line (name, place, date) in Oswald, Serif, Mono or Clean, any colour, with no bar, a dark see-through bar, or a **Colour bar**: a three-colour gradient (defaults to Ovi's keys: cherry, orange, deep blue). Both bars have a one-pixel 3D emboss frame, like raised keys: light on the top and left edges, shade on the bottom and right (1 px at 1080, scaled up for 4K). **Text: Play** flows three colours of your choice through the letters, one full cycle per loop, so it stays seamless.
 - **Place:** Lower third, Centre, Top or Bottom, or drag it anywhere on the preview. Long titles shrink to stay inside title safe. On vertical sizes the lower third sits higher, above the app buttons and captions.
 - **Motion:** Hold (always on, loops clean), Fade, Rise or Type: each comes in and goes out within one loop.
 - **Exports:** titles go into every export. In Transparent PNG frames and WebM the bar keeps its own see-through alpha.

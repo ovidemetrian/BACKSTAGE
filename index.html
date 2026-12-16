@@ -120,7 +120,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Rising sun:</b> the sun rises above the horizon and sets below it over one loop, and the line warms toward gold as it climbs.</li>
         <li><b>Layers:</b> rays, grid, horizon, ripples and sparkles, behind you or in front of you, with Glow and Density.</li>
         <li><b>Grid page:</b> Bright, Lines (fewer or more), Still, Slow or Moving, and Squares or Lines only. The same controls drive the Horizon grid.</li>
-        <li><b>Titles:</b> a title and a second line, in Oswald, Serif, Mono or Clean, any colour, with no bar, a dark see-through bar, or a 3-colour gradient bar (your three colours). Text can be one colour or Play: three colours flowing through the letters once per loop. Lower third, centre, top or bottom, or drag it anywhere. Hold, Fade, Rise or Type, all looping clean. On vertical sizes the lower third sits higher, above the app buttons. Titles go into every export, Transparent included.</li>
+        <li><b>Titles:</b> a title and a second line, in Oswald, Serif, Mono or Clean, any colour, with no bar, a dark see-through bar, or a 3-colour gradient bar (your three colours), each framed by a one-pixel 3D emboss. Text can be one colour or Play: three colours flowing through the letters once per loop. Lower third, centre, top or bottom, or drag it anywhere. Hold, Fade, Rise or Type, all looping clean. On vertical sizes the lower third sits higher, above the app buttons. Titles go into every export, Transparent included.</li>
         <li><b>⌗ Safe zone:</b> shows action safe (93%) and title safe (90%) frames and a centre cross on the preview, to place yourself and your titles. Preview only: never drawn into an export.</li>
         <li><b>Colours:</b> pick your own warm, cool, grid, ray and plate colours.</li>
         <li><b>Footage:</b> load a video or photo, key out green, blue or black, then drag yourself into place on the preview and set the size.</li>
@@ -129,7 +129,7 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no watermark is ever drawn into an export: the only text is a title you add yourself. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v28</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v29</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -428,12 +428,16 @@ function drawTitle(c,w,h,ph,o){const T=o.title;if(!T||!T.on||!(T.text||T.sub)){t
   if(al==='left'&&T.x==null)x=Math.max(x,w*.05+pad+Math.max(4,big*.08));/* bar starts on the title-safe line */
   const left=al==='left'?x:x-tw/2,top=y-th/2;
   const bs=T.barStyle||(T.bar?'dark':'none');
-  if(bs!=='none'){const bx=left-pad,by=top-pad*.8,bw=tw+pad*2,bh=th+pad*1.6;
+  if(bs!=='none'){const bx=Math.round(left-pad),by=Math.round(top-pad*.8),bw=Math.round(tw+pad*2),bh=Math.round(th+pad*1.6);/* whole pixels so the 1 px emboss stays crisp */
     if(bs==='grad'){const g=c.createLinearGradient(bx,0,bx+bw,0);const[a1,a2,a3]=T.bg3;g.addColorStop(0,a1);g.addColorStop(.5,a2);g.addColorStop(1,a3);c.globalAlpha=a*.9;c.fillStyle=g}
     else c.fillStyle='rgba(6,10,22,.62)';
     c.fillRect(bx,by,bw,bh);c.globalAlpha=a;
     const acc=o.col.horizon||'#f4b322';c.fillStyle=acc;c.shadowColor=acc;c.shadowBlur=big*.4;
-    c.fillRect(left-pad,top-pad*.8,Math.max(4,big*.08),th+pad*1.6);c.shadowBlur=0}
+    c.fillRect(left-pad,top-pad*.8,Math.max(4,big*.08),th+pad*1.6);c.shadowBlur=0;
+    /* one-pixel emboss frame, like Ovi's raised keys: light on top and left, shade on bottom and right (1 px at 1080, scaled with the frame) */
+    const e=Math.max(1,Math.round(Math.min(w,h)/1080));c.shadowColor='transparent';
+    c.fillStyle='rgba(255,255,255,.6)';c.fillRect(bx,by,bw,e);c.fillRect(bx,by,e,bh);
+    c.fillStyle='rgba(0,0,0,.65)';c.fillRect(bx,by+bh-e,bw,e);c.fillRect(bx+bw-e,by,e,bh)}
   /* Play: the three colours flow through the letters, one full cycle per loop (seamless) */
   let fill=T.col;if(T.fx==='play'){const P=Math.max(tw,big*3),x0=left-ph*P,g=c.createLinearGradient(x0,0,x0+2*P,0),[p1,p2,p3]=T.tx3;
     [p1,p2,p3,p1,p2,p3,p1].forEach((v,i)=>g.addColorStop(i/6,v));fill=g}
