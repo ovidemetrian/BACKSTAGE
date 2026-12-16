@@ -113,14 +113,16 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
         <li><b>Ripples:</b> tap the chip to switch Off → Lake → Sonar → Pulse. Pulse: plain round circles from dead centre, draggable anywhere. Lake: water-drop rings lying on the floor. Sonar: ghost circles pulse while their centre roams, each ring keeping the spot where it was born. Drag the crosshair anywhere to set the centre.</li>
         <li><b>Rising sun:</b> the sun rises above the horizon and sets below it over one loop, and the line warms toward gold as it climbs.</li>
         <li><b>Layers:</b> rays, grid, horizon, ripples and sparkles, behind you or in front of you, with Glow and Density.</li>
+        <li><b>Grid page:</b> Bright, Lines (fewer or more), Still, Slow or Moving, and Squares or Lines only. The same controls drive the Horizon grid.</li>
+        <li><b>⌗ Safe zone:</b> shows action safe (93%) and title safe (90%) frames and a centre cross on the preview, to place yourself and your titles. Preview only: never drawn into an export.</li>
         <li><b>Colours:</b> pick your own warm, cool, grid, ray and plate colours.</li>
         <li><b>Footage:</b> load a video or photo, key out green, blue or black, then drag yourself into place on the preview and set the size.</li>
         <li><b>Seamless loops:</b> every frame is rendered and encoded one by one, so the last frame meets the first with nothing dropped.</li>
-        <li><b>Exports:</b> MP4 (or WebM), PNG stills, a frame-exact transparent PNG sequence in a ZIP, and a real-time transparent WebM. 24, 30 or 60 fps. Square, HD, vertical, 4K and 4K vertical.</li>
+        <li><b>Exports:</b> MP4 (or WebM), PNG stills, and for the Transparent look: MP4 · ON BLACK (opens in every editor; set the clip to Screen), a frame-exact transparent PNG sequence in a ZIP, and a frame-exact WebM with alpha. 24, 30 or 60 fps. Square, HD, vertical, 4K and 4K vertical.</li>
         <li><b>Share:</b> send an export straight to your gallery or editor. Settings are remembered.</li>
       </ul>
       <p>Everything renders on your device. Nothing is uploaded, and no text or watermark is ever drawn into an export. Exports are silent: keep your clip's sound in your editor.</p>
-      <p class="credit">Design by Ovi Demetrian · built with Claude · v25</p>
+      <p class="credit">Design by Ovi Demetrian · built with Claude · v26</p>
       <button class="key k-next" id="infoClose" style="margin-top:8px">CLOSE</button>
     </div>
   </div>
@@ -135,9 +137,9 @@ input[type=range]{width:100%;accent-color:#f4b322;height:calc(var(--stage)*.04)}
 'use strict';
 const TAU=Math.PI*2;
 const DEF_COL={warm:'#f08a1c',cool:'#1c47b0',grid:'#00c8ff',horizon:'#ff6a1a',rays:'#ffecc8',plate:'#00b140'};
-const S={bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
+const S={safe:false,bg:'lava',glass:false,rays:true,grid:false,horizon:false,spark:true,ripple:false,sun:false,hy:.5,px:.5,py:.75,front:false,glow:1,density:1,loop:10,fps:30,size:'1920x1080',len:'loop',
   col:{...DEF_COL},page:0,playing:true,busy:false,file:null};
-const KEEP=['gridBright','gridDensity','gridMove','gridRows','bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
+const KEEP=['safe','gridBright','gridDensity','gridMove','gridRows','bg','glass','rays','grid','horizon','spark','ripple','sun','hy','px','py','front','glow','density','loop','fps','size','col'];
 try{const m=JSON.parse(localStorage.getItem('backstage')||'{}');KEEP.forEach(k=>{if(k in m)S[k]=k==='col'?{...DEF_COL,...m[k]}:m[k]});if(S.bg==='night')S.bg='black';if((m.ver||0)<20){S.col.grid='#00c8ff';S.col.horizon='#8fe9ff';S.glow=1;S.rays=false}if(S.ripple===true)S.ripple='lake'}catch(e){}
 function remember(){try{const m={ver:20};KEEP.forEach(k=>m[k]=S[k]);localStorage.setItem('backstage',JSON.stringify(m))}catch(e){}}
 /* footage (not remembered: it is a file on the phone) */
@@ -417,7 +419,18 @@ function drawPreview(){
       for(const x of[10*dpr,fw-10*dpr]){px.beginPath();px.moveTo(x,y-9*dpr);px.lineTo(x-6*dpr,y-3*dpr);px.lineTo(x+6*dpr,y-3*dpr);px.closePath();px.fill();
         px.beginPath();px.moveTo(x,y+9*dpr);px.lineTo(x-6*dpr,y+3*dpr);px.lineTo(x+6*dpr,y+3*dpr);px.closePath();px.fill()}}
     if(S.ripple){const x=S.px*fw,y=S.py*fh;px.strokeStyle='rgba(255,255,255,.9)';px.beginPath();px.arc(x,y,9*dpr,0,TAU);px.stroke();
-      px.beginPath();px.moveTo(x-14*dpr,y);px.lineTo(x+14*dpr,y);px.moveTo(x,y-14*dpr);px.lineTo(x,y+14*dpr);px.stroke()}}
+      px.beginPath();px.moveTo(x-14*dpr,y);px.lineTo(x+14*dpr,y);px.moveTo(x,y-14*dpr);px.lineTo(x,y+14*dpr);px.stroke()}
+    if(S.safe){/* safe zones, preview only: action safe 93%, title safe 90% (SMPTE ST 2046-1), centre cross */
+      px.save();px.lineWidth=1.5*dpr;
+      const box=(k,c,d)=>{const mx=fw*(1-k)/2,my=fh*(1-k)/2;px.setLineDash(d);px.strokeStyle='rgba(0,0,0,.55)';px.lineDashOffset=0;px.strokeRect(mx+dpr,my+dpr,fw-2*mx,fh-2*my);px.strokeStyle=c;px.strokeRect(mx,my,fw-2*mx,fh-2*my)};
+      box(.93,'rgba(244,179,34,.95)',[8*dpr,5*dpr]);box(.90,'rgba(143,233,255,.95)',[3*dpr,4*dpr]);
+      px.setLineDash([]);px.strokeStyle='rgba(255,255,255,.85)';const cx=fw/2,cy=fh/2,a=Math.min(fw,fh)*.03;
+      px.beginPath();px.moveTo(cx-a,cy);px.lineTo(cx+a,cy);px.moveTo(cx,cy-a);px.lineTo(cx,cy+a);px.stroke();
+      const fs=Math.round(Math.max(10*dpr,fh*.032)),tx=fw*.05+5*dpr,ty=fh*.05+4*dpr;px.font=`600 ${fs}px system-ui,sans-serif`;px.textBaseline='top';
+      px.shadowColor='rgba(0,0,0,.8)';px.shadowBlur=3*dpr;
+      px.fillStyle='rgba(244,179,34,1)';px.fillText('ACTION 93%',tx,ty);
+      px.fillStyle='rgba(143,233,255,1)';px.fillText('TITLE 90%',tx+px.measureText('ACTION 93%  ').width,ty);
+      px.restore()}}
   px.restore();
 }
 /* drag on the preview: ripple centre, horizon line, or your footage */
@@ -466,7 +479,7 @@ function build(){
       black:'Pure black with the light on top. In your editor set this clip to Screen or Add: black vanishes, only the light stays.'}[S.bg]||'Every look loops seamlessly.'));
   }else if(P==='LAYERS'){
     const g=el('div','chips tight');g.append(chip('Rays',S.rays,()=>S.rays=!S.rays),chip('Grid',S.grid,()=>S.grid=!S.grid),chip('Horizon',S.horizon,()=>S.horizon=!S.horizon),
-      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip({sonar:'Sonar',lake:'Lake ripples',pulse:'Pulse'}[S.ripple]||'Ripples',!!S.ripple,()=>{S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':S.ripple==='sonar'?'pulse':false;if(S.ripple==='pulse'){S.px=.5;S.py=.5}}),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}),chip('Glass card',S.glass,()=>S.glass=!S.glass));panel.append(g);
+      chip('Sparkles',S.spark,()=>S.spark=!S.spark),chip({sonar:'Sonar',lake:'Lake ripples',pulse:'Pulse'}[S.ripple]||'Ripples',!!S.ripple,()=>{S.ripple=S.ripple===false?'lake':S.ripple==='lake'?'sonar':S.ripple==='sonar'?'pulse':false;if(S.ripple==='pulse'){S.px=.5;S.py=.5}}),chip('Rising sun',S.sun,()=>{S.sun=!S.sun;if(S.sun)S.horizon=true}),chip('Glass card',S.glass,()=>S.glass=!S.glass),chip('⌗ Safe zone',S.safe,()=>S.safe=!S.safe));panel.append(g);
     panel.append(slider('GLOW',S.glow,.2,3,.05,v=>S.glow=v,pct),slider('DENSITY',S.density,.2,2.2,.05,v=>S.density=v,pct));
     const l=el('div','chips');[5,10,20,30].forEach(s=>l.append(chip(s+' s loop',S.loop===s,()=>S.loop=s)));panel.append(l);
   }else if(P==='GRID'){
@@ -725,3 +738,5 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 </script>
 </body>
 </html>
+
+successfully downloaded text file (SHA: 7f3cf7cbfc6c8d1f8e0d4de3e0f13f8b84a5fdcc)

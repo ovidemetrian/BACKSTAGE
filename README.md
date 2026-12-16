@@ -20,6 +20,12 @@ The grid is true perspective: every tile is a square on the floor.
 ## Layers
 Rays · Grid · Horizon · Ripples · Sparkles, behind you or in front of you, with Glow and Density controls.
 
+## Grid
+Its own page: **Bright**, **Lines** (fewer or more), **Still / Slow / Moving**, and **Squares** or **Lines only**. The same controls drive the Horizon grid.
+
+## Safe zone
+**⌗ Safe zone** on the Layers page shows action safe (93%) and title safe (90%) frames and a centre cross on the preview, so you can place yourself and your titles. Preview only: never drawn into an export.
+
 ## Colours
 Pick your own warm, cool, grid, horizon, ray and plate colours, with one-tap presets for the line (Sunset, Sunrise, Rose, Ice, Neon) and the grid (Cyan, Amber, Magenta, Lime, White).
 
@@ -29,7 +35,7 @@ Load a video or photo, key out green, blue or black (Strength, Softness), set th
 ## Exports
 - **Looping video:** MP4 (H.264) where the browser supports it, otherwise WebM. Frame-exact: every frame is rendered and encoded one by one, so nothing drops and the last frame meets the first.
 - **PNG stills** at full frame size.
-- **Transparent layers:** PNG frame sequence in a ZIP (frame-exact, full alpha, imports as an image sequence), WebM with alpha (real-time, Chrome) or a single PNG.
+- **Transparent layers:** **MP4 · ON BLACK** (H.264, opens in every editor: set the clip to Screen or Add), PNG frame sequence in a ZIP (frame-exact, full alpha, imports as an image sequence), WebM with alpha (frame-exact; browsers read it, most editors cannot) or a single PNG.
 - **Sizes:** 1080×1080 · 1920×1080 · 1080×1920 · 3840×2160 · 2160×3840
 - **Loop length:** 5, 10, 20 or 30 seconds · **Frame rate:** 24, 30 or 60 fps
 - **Share** an export straight to the gallery or an editor; settings are remembered between visits.
